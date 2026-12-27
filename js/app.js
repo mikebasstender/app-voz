@@ -4,7 +4,7 @@ let vista = null;
 function ir() {
   let v = { hoy: 'parati', calentar: 'ejercicios', voz: 'perfil' }[location.hash.slice(1)] || location.hash.slice(1);
   if (!VISTAS.includes(v)) v = datos.perfiles.length ? 'parati' : 'perfil';
-  if (vista && vista !== v) { pararAfinador(); buscando = null; Audio_.cerrarMicro(); if (Audio_.ctx) Audio_.callar(); }
+  if (vista && vista !== v) { pararAfinador(); buscando = null; Audio_.cerrarMicro(); if (Audio_.ctx) Audio_.callar(); $('d-rango').close(); }
   vista = v;
   VISTAS.forEach(x => { $('v-' + x).hidden = x !== v; });
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -157,69 +157,87 @@ function verVoz() {
   $('perfiles').replaceChildren(...datos.perfiles.map(q => { const b = el('button', { textContent: q.nombre, onclick: () => { buscando = null; Audio_.cerrarMicro(); datos.activo = q.id; guardar(); verVoz(); } }); b.setAttribute('aria-pressed', q.id === datos.activo); return b; }));
   $('vo-datos').hidden = !p;
   $('vo-notas').value = datos.notas;
-  $('vo-tipo').replaceChildren(el('option', { value: '', textContent: 'Elige tu tipo de voz' }), ...TIPOS.map(([n, a, b]) => el('option', { value: `${a},${b}`, textContent: `${n} (${nn(a)} a ${nn(b)})` })));
   document.querySelector('label[for=vo-nombre]').textContent = p ? 'Agregar a otra persona en este aparato' : 'Nombre';
   if (!p) return;
   verLogros(p);
-  for (const k of ['low', 'high']) { const v = buscando?.k === k && buscando.v != null ? buscando.v : p[k]; $('vo-' + k).textContent = v == null ? '–' : nn(v); }
-  verBusca();
+  for (const k of ['low', 'high']) $('vo-' + k).textContent = p[k] == null ? '–' : nn(p[k]);
+  $('vo-rango').hidden = p.low == null && p.high == null; $('vo-detectar').lastChild.textContent = conRango() ? 'Detectar mi rango otra vez' : 'Detectar mi rango'; verTipos(p);
   $('vo-cambio').hidden = !conRango(); if (conRango()) { $('vo-c').textContent = nn(cambioDe(p)); $('vo-k').textContent = nn(cabezaDe(p)); } $('vo-cabeza').hidden = !conRango();
   document.querySelectorAll('[data-r]').forEach(b => { b.disabled = p.low == null && p.high == null; });
-  if (!buscando) $('vo-e').textContent = conRango() ? `Abarcas ${p.high - p.low} semitonos. Los ejercicios se quedan un poco adentro.` : p.low != null || p.high != null ? 'Falta el otro extremo.' : 'Empieza buscando tu nota más grave.';
+  $('vo-e').textContent = conRango() ? `Abarcas ${p.high - p.low} semitonos. Los ejercicios se quedan un poco adentro.` : '';
 }
 function ponerRango(k, v) {
   const p = yo(), n = { low: p.low, high: p.high, [k]: Math.max(36, Math.min(93, v)) };
   if (n.low != null && n.high != null && n.high - n.low < RANGO_MINIMO) { aviso('vo-aviso', 'Entre las dos notas debe haber por lo menos una quinta (7 semitonos). Prueba otra vez con calma.'); return false; }
-  aviso('vo-aviso', ''); p.low = n.low; p.high = n.high; guardar(); return true;
+  aviso('vo-aviso', ''); p.low = n.low; p.high = n.high; if (p.medido && p.tipo === p.medido.tipo) Object.assign(p.medido, n); guardar(); return true;
 }
 document.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => { const [k, d] = b.dataset.r.split(','), p = yo(); if (p[k] == null) return; ponerRango(k, p[k] + +d); verVoz(); }; });
 document.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { yo().cambio = Math.max(52, Math.min(74, cambioDe(yo()) + +b.dataset.c)); guardar(); verVoz(); }; });
 document.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { yo().cabeza = Math.max(cambioDe(yo()) + 4, Math.min(88, cabezaDe(yo()) + +b.dataset.k)); guardar(); verVoz(); }; });
-// El afinador de la búsqueda se mueve con cada sonido; la nota solo se registra si se sostiene.
-const SOSTEN = 0.7, PISO_BUSCA = 0.0015;
-const guia = k => k === 'low' ? 'Canta «a» en una nota cómoda y ve bajando. Sostén cada nota un segundo.' : 'Canta «a» en una nota cómoda y ve subiendo. Para antes de que apriete.';
-function verBusca() {
-  const q = buscando;
-  document.querySelectorAll('[data-b]').forEach(b => { b.textContent = q?.k !== b.dataset.b ? 'Buscar cantando' : q.v == null ? 'Cancelar' : 'Guardar esta nota'; b.classList.toggle('fuerte', q?.k === b.dataset.b && q.v != null); });
-  $('bu').hidden = !q; $('bu-otra').hidden = q?.v == null;
+// ---------- Tipo de voz ----------
+const tipoCercano = (a, b) => TIPOS.reduce((x, y) => Math.abs(y[1] - a) + Math.abs(y[2] - b) < Math.abs(x[1] - a) + Math.abs(x[2] - b) ? y : x)[0];
+// Si elige otro tipo de la lista, el rango medido no se pierde: vuelve al tocar el detectado.
+function verTipos(p) {
+  const act = conRango() ? p.tipo ?? tipoCercano(p.low, p.high) : null;
+  $('vo-tipos').replaceChildren(...TIPOS.map(([n, a, b]) => {
+    const m = p.medido?.tipo === n ? p.medido : null, listo = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), l = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    listo.setAttribute('viewBox', '0 0 24 24'); l.setAttribute('d', 'M5 13l5 5 9-12'); listo.append(l);
+    const x = el('button', { onclick: () => { Object.assign(p, { low: m?.low ?? a, high: m?.high ?? b, tipo: n }); guardar(); aviso('vo-aviso', ''); verVoz(); } }, el('span', { textContent: n }), ...(m ? [el('em', { textContent: 'Detectado' })] : []), el('small', { textContent: `${nn(m?.low ?? a)} a ${nn(m?.high ?? b)}` }), listo);
+    x.setAttribute('aria-pressed', n === act); return x;
+  }));
 }
-function buscar(k) {
-  const q = buscando = { k, v: null, u: [], oyo: performance.now() }; verVoz();
-  $('bu-n').textContent = '–'; $('bu-a').style.opacity = 0; $('bu-v').style.width = $('bu-s').style.width = 0;
-  let tex = ''; const di = x => { if (x !== tex) { tex = x; $('vo-e').textContent = x; } };
-  const tengo = () => `Tengo ${nn(q.v)}. ${k === 'low' ? 'Si puedes bajar cómodo, sigue' : 'Si puedes subir sin apretar, sigue'}; si no, guárdala.`;
-  di(guia(k)); $('bu').scrollIntoView({ block: 'nearest' });
+
+// ---------- Detectar el rango: 2 segundos en la nota más grave y 2 en la más aguda ----------
+const SOSTEN = 2, PISO_BUSCA = 0.0015, ARCO = [36, 84];
+const PIDE = { low: 'Canta «a» en tu nota más grave y sostenla 2 segundos', high: 'Ahora tu nota más aguda, sin forzar, 2 segundos' };
+const CALMA = { low: 'Baja con calma, sin apretar.', high: 'Quédate en la última que te sale fácil. Si aprieta o raspa, para.' };
+const enArco = (m, R) => { const g = ((Math.max(ARCO[0], Math.min(ARCO[1], m)) - ARCO[0]) / (ARCO[1] - ARCO[0]) * 250 - 125) * Math.PI / 180; return [160 + R * Math.sin(g), 150 - R * Math.cos(g)]; };
+const trozo = (a, b) => { const [x, y] = enArco(a, 100), [u, v] = enArco(Math.max(b, a + 0.01), 100); return `M${x} ${y}A100 100 0 ${(b - a) / (ARCO[1] - ARCO[0]) * 250 > 180 ? 1 : 0} 1 ${u} ${v}`; };
+function dibArco(a, b) {
+  const puntas = a == null ? [] : a === b ? [a] : [a, b], letra = (m, viva) => { const [x, y] = enArco(m, 134); return `<text x="${x}" y="${y}" class="${viva ? 'viva' : ''}">${nn(m)}</text>`; };
+  $('ra-arco').innerHTML = `<defs><linearGradient id="ra-color" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="260" y2="0"><stop stop-color="${ROSA}"/><stop offset="1" stop-color="${AMA}"/></linearGradient></defs><path d="${trozo(...ARCO)}"/>`
+    + (a == null ? '' : `<path id="ra-tramo" d="${trozo(a, b)}"/>`)
+    + [36, 48, 60, 72, 84].filter(m => puntas.every(p => Math.abs(p - m) > 4)).map(m => letra(m)).join('') + puntas.map(m => letra(m, true)).join('');
+}
+function detectar(low = null) {
+  const k = low == null ? 'low' : 'high', q = buscando = { k, low, u: [], oyo: performance.now(), hecho: false };
+  $('ra-t').textContent = PIDE[k]; $('ra-n').textContent = '–'; $('ra-otra').hidden = k === 'low'; $('ra-reloj').className = 'reloj'; $('ra-reloj').style.setProperty('--p', '0%');
+  let tex = '', pintado = ''; const di = x => { if (x !== tex) { tex = x; $('ra-e').textContent = x; } }; di(CALMA[k]);
+  const arco = v => { const a = low ?? v, b = v == null ? a : Math.max(a ?? v, v), c = `${a},${b}`; if (c !== pintado) { pintado = c; dibArco(a, b); } }; arco(null);
   const paso = () => {
-    if (buscando !== q) return;
+    if (buscando !== q || q.hecho) return;
     requestAnimationFrame(paso);
-    const ya = performance.now();
     if (Audio_.ctx.state !== 'running') return;
-    const t = Audio_.ahora, m = Audio_.leer(PISO_BUSCA), db = 20 * Math.log10(Audio_.nivel + 1e-6);
-    $('bu-v').style.width = Math.max(0, Math.min(100, (db + 65) / 50 * 100)) + '%';
-    q.u.push({ t, m }); while (q.u[0].t < t - 1.2) q.u.shift();
-    const s = sostenida(q.u);
-    $('bu-s').style.width = Math.min(100, s.dur / SOSTEN * 100) + '%';
-    if (m != null) {
-      q.oyo = ya; const n = Math.round(m), cs = (m - n) * 100;
-      $('bu-n').textContent = nn(n); $('bu-a').style.opacity = 1; $('bu-a').style.left = 50 + cs + '%';
-      if (s.dur >= SOSTEN && (q.v == null || (k === 'low' ? s.nota < q.v : s.nota > q.v))) { q.v = s.nota; $('vo-' + k).textContent = nn(q.v); verBusca(); }
-      di(q.v == null ? 'Te oigo. Sostén esa nota hasta llenar la barra.' : tengo());
-    } else if (ya - q.oyo > 600) {
-      $('bu-n').textContent = '–'; $('bu-a').style.opacity = 0;
-      if (q.v != null) di(tengo());
-      else if (ya - q.oyo > 3000) di(db < -75 ? microMudo() : db < -50 ? 'Te oigo muy bajo. Acércate al micrófono o súbele la ganancia.' : 'Oigo sonido, pero no una nota clara. Canta una «a» larga, sin ruido de fondo.');
+    const ya = performance.now(), t = Audio_.ahora, m = Audio_.leer(PISO_BUSCA), db = 20 * Math.log10(Audio_.nivel + 1e-6);
+    q.u.push({ t, m }); while (q.u[0].t < t - SOSTEN - 0.4) q.u.shift();
+    const s = sostenida(q.u), v = s.nota == null ? null : Math.max(36, Math.min(93, s.nota)), cerca = low != null && v != null && v - low < RANGO_MINIMO, dur = cerca ? 0 : s.dur;
+    $('ra-reloj').style.setProperty('--p', Math.min(100, dur / SOSTEN * 100) + '%');
+    if (v != null) {
+      q.oyo = ya; $('ra-n').textContent = nn(v); arco(v);
+      if (dur >= SOSTEN) return fijar(q, v);
+      di(cerca ? (s.dur > 0.8 ? `Esa está muy cerca de tu grave, ${nn(low)}. Sube más.` : tex) : dur > 0.4 ? 'Sostenla…' : CALMA[k]);
+    } else if (ya - q.oyo > 500) {
+      $('ra-n').textContent = '–'; arco(null);
+      di(ya - q.oyo < 3000 ? CALMA[k] : db < -75 ? microMudo() : db < -50 ? 'Te oigo muy bajo. Acércate al micrófono o súbele la ganancia.' : 'Oigo sonido, pero no una nota clara. Canta una «a» larga, sin ruido de fondo.');
     }
   };
-  paso();
+  requestAnimationFrame(paso);
 }
-$('bu-otra').onclick = () => { if (buscando) buscar(buscando.k); };
-document.querySelectorAll('[data-b]').forEach(b => { b.onclick = async () => {
-  const k = b.dataset.b, antes = buscando; buscando = null;
-  if (antes?.v != null) ponerRango(antes.k, antes.v);
-  if (antes?.k === k) { Audio_.cerrarMicro(); verVoz(); return; }
-  if (!await encender('vo-aviso') || vista !== 'perfil') { verVoz(); return; }
-  buscar(k);
-}; });
+function fijar(q, v) {
+  q.hecho = true; $('ra-reloj').className = 'reloj listo';
+  if (q.k === 'low') { $('ra-e').textContent = `Listo: ${nn(v)}. Respira.`; setTimeout(() => { if (buscando === q) detectar(v); }, 1300); return; }
+  const p = yo(), tipo = tipoCercano(q.low, v);
+  Object.assign(p, { low: q.low, high: v, tipo, medido: { low: q.low, high: v, tipo } }); guardar(); Audio_.cerrarMicro(); aviso('vo-aviso', '');
+  $('ra-otra').hidden = true; $('ra-t').textContent = `De ${nn(q.low)} a ${nn(v)}`; $('ra-e').textContent = `Te pareces más a: ${tipo}.`;
+  setTimeout(() => { if (buscando === q) $('d-rango').close(); }, 2200);
+}
+$('vo-detectar').onclick = async () => {
+  if (buscando) return;
+  if (!await encender('vo-aviso') || vista !== 'perfil' || $('d-rango').open) return;
+  detectar(); $('d-rango').showModal(); $('d-rango').scrollTop = 0;
+};
+$('ra-otra').onclick = () => { if (buscando && !buscando.hecho) detectar(); };
+$('d-rango').addEventListener('close', () => { buscando = null; Audio_.cerrarMicro(); if (vista === 'perfil') verVoz(); });
 $('vo-nuevo').onsubmit = e => {
   e.preventDefault();
   const nombre = $('vo-nombre').value.trim(); if (!nombre) return;
@@ -229,7 +247,6 @@ $('vo-nuevo').onsubmit = e => {
   $('vo-nombre').value = ''; verVoz();
   try { navigator.storage?.persist?.(); } catch {}
 };
-$('vo-tipo').onchange = e => { if (!e.target.value) return; const [a, b] = e.target.value.split(',').map(Number); buscando = null; Audio_.cerrarMicro(); Object.assign(yo(), { low: a, high: b }); guardar(); aviso('vo-aviso', ''); verVoz(); $('vo-e').textContent = 'Es un punto de partida. Ajústalo cantando para que quede a tu medida.'; };
 $('vo-notas').onchange = e => { datos.notas = e.target.value; guardar(); verVoz(); };
 $('vo-copiar').onclick = async () => {
   const cod = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(yo()))));
@@ -245,6 +262,9 @@ $('vo-pegar').onclick = () => {
     [...PASOS, ...VOCALIZOS].forEach(({ id }) => { if (q.hechos?.[id] > 0) hechos[id] = +q.hechos[id]; const x = q.pasos?.[id]; if (x) pasos[id] = { hist: (Array.isArray(x.hist) ? x.hist : []).slice(-5).map(v => v ? 1 : 0), superado: !!x.superado }; });
     Object.entries(q.dias || {}).forEach(([k, v]) => { if (/^\d{4}-\d\d-\d\d$/.test(k) && v >= 0) dias[k] = +v; });
     const limpio = { id: q.id, nombre: q.nombre.trim().slice(0, 24), low: q.low, high: q.high, pasos, dias, hechos, ...(Number.isInteger(q.cambio) && q.cambio >= 52 && q.cambio <= 74 ? { cambio: q.cambio } : {}), ...(Number.isInteger(q.cabeza) && q.cabeza >= 56 && q.cabeza <= 88 ? { cabeza: q.cabeza } : {}) };
+    const esTipo = x => TIPOS.some(([n]) => n === x), z = q.medido;
+    if (esTipo(q.tipo)) limpio.tipo = q.tipo;
+    if (z && esTipo(z.tipo) && Number.isInteger(z.low) && Number.isInteger(z.high) && nota(z.low) && nota(z.high) && z.high - z.low >= RANGO_MINIMO) limpio.medido = { low: z.low, high: z.high, tipo: z.tipo };
     const poner = () => { datos.perfiles = [...datos.perfiles.filter(x => x.id !== q.id), limpio]; datos.activo = q.id; guardar(); $('vo-codigo').value = ''; verVoz(); $('vo-msg').textContent = `Perfil de ${limpio.nombre} listo en este aparato.`; };
     if (datos.perfiles.some(x => x.id === q.id)) { $('vo-msg').replaceChildren(`${limpio.nombre} ya está aquí. `, el('button', { textContent: 'Reemplazar con el código', onclick: poner })); } else poner();
   } catch { $('vo-msg').textContent = 'Ese código no está completo. Cópialo otra vez entero.'; }
@@ -257,7 +277,7 @@ $('vo-borrar').onclick = () => {
 };
 
 // ---------- Arranque ----------
-const alto = () => { pararAfinador(); buscando = null; if (S.corre) { parar(); hoja('Se detuvo', 'La práctica se corta si sales de la app o se pierde el micrófono.', [['Empezar otra vez', empezar, true], ['Salir', salir]]); } if (C.f) { suena(false); C.mic = false; mandos(); } Audio_.cerrarMicro(); pintar(); };
+const alto = () => { pararAfinador(); buscando = null; $('d-rango').close(); if (S.corre) { parar(); hoja('Se detuvo', 'La práctica se corta si sales de la app o se pierde el micrófono.', [['Empezar otra vez', empezar, true], ['Salir', salir]]); } if (C.f) { suena(false); C.mic = false; mandos(); } Audio_.cerrarMicro(); pintar(); };
 addEventListener('micro-perdido', alto);
 addEventListener('audio-trabado', () => { const e = mensajeMicro({ name: 'AudioTrabado' }); alto(); if (vista === 'afinador') aviso('af-aviso', e); if (vista === 'perfil') aviso('vo-aviso', e); });
 // Al crear el audio de nuevo, su reloj empieza en cero.

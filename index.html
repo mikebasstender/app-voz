@@ -17,7 +17,7 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="i-parati" viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5.300 5.300 0 0 1 10-2.500A5.300 5.300 0 0 1 22 8c0 4-3 7.500-10 13z"/></symbol>
+  <symbol id="i-voz" viewBox="0 0 24 24"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm7-4a1.2 1.2 0 0 0-2.4 0 4.6 4.6 0 0 1-9.2 0A1.2 1.2 0 0 0 5 11a7 7 0 0 0 5.8 6.9V21a1.2 1.2 0 0 0 2.4 0v-3.1A7 7 0 0 0 19 11Z"/></symbol><symbol id="i-parati" viewBox="0 0 24 24"><path d="M12 21C5 15.500 2 12 2 8a5.300 5.300 0 0 1 10-2.500A5.300 5.300 0 0 1 22 8c0 4-3 7.500-10 13z"/></symbol>
   <symbol id="i-ejercicios" viewBox="0 0 24 24"><rect x="2" y="15" width="7" height="4.500" rx="2.200"/><rect x="8.500" y="9.700" width="7" height="4.500" rx="2.200"/><rect x="15" y="4.500" width="7" height="4.500" rx="2.200"/></symbol>
   <symbol id="i-afinador" viewBox="0 0 24 24"><path d="M6 2h3v8a3 3 0 0 0 6 0V2h3v8a6 6 0 0 1-4.500 5.800V22h-3v-6.200A6 6 0 0 1 6 10z"/></symbol>
   <symbol id="i-canciones" viewBox="0 0 24 24"><path d="M9 4l12-2.500V16a3.700 3.700 0 1 1-2.800-3.600V7L11.800 8.300V18.500A3.700 3.700 0 1 1 9 14.900z"/></symbol>
@@ -100,28 +100,22 @@
     <p class="bajada"><b id="meta-min"></b> de 5 minutos hoy</p>
     <div id="semana" class="semana"></div>
     <h2>Tu rango cómodo</h2>
-    <p class="bajada">Canta con «a», sin forzar. La nota más aguda es la última que te sale fácil.</p>
-    <div class="rango">
+    <p class="bajada">Canta dos notas y la app encuentra tu rango y tu tipo de voz. Hazlo con la voz ya caliente.</p>
+    <button id="vo-detectar" class="fuerte ancho detectar"><svg><use href="#i-voz"/></svg><span></span></button>
+    <div id="vo-rango" class="rango">
       <div class="lado"><span>Más grave</span><p id="vo-low" class="nota"></p>
-        <div class="fila"><button data-r="low,-1" aria-label="Bajar la nota grave">−</button><button data-r="low,1" aria-label="Subir la nota grave">+</button><button data-b="low">Buscar cantando</button></div></div>
+        <div class="fila"><button data-r="low,-1" aria-label="Bajar la nota grave">−</button><button data-r="low,1" aria-label="Subir la nota grave">+</button></div></div>
       <div class="lado"><span>Más aguda</span><p id="vo-high" class="nota"></p>
-        <div class="fila"><button data-r="high,-1" aria-label="Bajar la nota aguda">−</button><button data-r="high,1" aria-label="Subir la nota aguda">+</button><button data-b="high">Buscar cantando</button></div></div>
-      <p id="vo-e" class="estado" aria-live="polite"></p>
-      <div id="bu" class="busca" hidden>
-        <p id="bu-n" class="nota">–</p>
-        <div class="aguja" aria-hidden="true"><i class="medio"></i><i id="bu-a" class="punta"></i></div>
-        <div class="extremos"><span>Bajo</span><span>Alto</span></div>
-        <div class="medidor"><span>Volumen</span><i><b id="bu-v"></b></i><span>Sostén</span><i><b id="bu-s" class="lleno"></b></i></div>
-        <button id="bu-otra" class="chica" hidden>Empezar de nuevo</button>
-      </div>
+        <div class="fila"><button data-r="high,-1" aria-label="Bajar la nota aguda">−</button><button data-r="high,1" aria-label="Subir la nota aguda">+</button></div></div>
     </div>
+    <p id="vo-e" class="estado" aria-live="polite"></p>
     <div id="vo-aviso" class="aviso" hidden></div>
     <div id="vo-cambio" class="cambio"><div><b>Zona de cambio</b><p class="bajada">Donde tu voz suele pasar de pecho a cabeza. Es un cálculo: corrígelo con la nota donde sientas el cambio.</p></div><div class="fila"><button data-c="-1" aria-label="Bajar la zona de cambio">−</button><b id="vo-c" class="valor"></b><button data-c="1" aria-label="Subir la zona de cambio">+</button></div></div>
     <div id="vo-cabeza" class="cambio"><div><b>Aguda en voz de cabeza</b><p class="bajada">Hasta dónde suben los ejercicios livianos. Si no te sale suave, bájala.</p></div><div class="fila"><button data-k="-1" aria-label="Bajar la nota aguda de cabeza">−</button><b id="vo-k" class="valor"></b><button data-k="1" aria-label="Subir la nota aguda de cabeza">+</button></div></div>
-    <div class="dos">
-      <div><label for="vo-tipo">O empieza con un rango aproximado</label><select id="vo-tipo"></select></div>
-      <div><label for="vo-notas">Nombres de las notas</label><select id="vo-notas"><option value="do">Do Re Mi</option><option value="c">C D E</option></select></div>
-    </div>
+    <h2>Tipo de voz</h2>
+    <p class="bajada">Si aún no puedes cantar, elige el que más se te parezca. Es una guía: el tipo de voz también depende del timbre, y eso no lo mido.</p>
+    <div id="vo-tipos" class="tipos"></div>
+    <label for="vo-notas">Nombres de las notas</label><select id="vo-notas"><option value="do">Do Re Mi</option><option value="c">C D E</option></select>
     <h2>¿Tu voz se dibuja a destiempo?</h2>
     <button data-calibrar>Calibrar el tiempo</button>
     <h2>Cuidar la voz</h2>
@@ -166,6 +160,17 @@
 <dialog id="d-leccion" aria-labelledby="le-t">
   <div class="tapa"><span id="le-n" class="tipo"></span><button class="icono" data-cerrar aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div>
   <div class="cuerpo lectura-larga"><h1 id="le-t"></h1><div id="le-x"></div></div>
+</dialog>
+
+<dialog id="d-rango" aria-labelledby="ra-t">
+  <div class="tapa"><span></span><button class="icono" data-cerrar aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div>
+  <div class="cuerpo detecta">
+    <div class="arco"><svg id="ra-arco" viewBox="0 0 320 270" role="img" aria-label="Tu nota dentro del rango de la voz"></svg><b id="ra-n" class="nota">–</b></div>
+    <i id="ra-reloj" class="reloj" aria-hidden="true"></i>
+    <h1 id="ra-t"></h1>
+    <p id="ra-e" class="estado" aria-live="polite"></p>
+    <button id="ra-otra" class="chica" hidden>Repetir la nota grave</button>
+  </div>
 </dialog>
 
 <dialog id="d-calibrar" aria-labelledby="cl-t">
