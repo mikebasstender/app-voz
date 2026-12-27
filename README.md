@@ -5,6 +5,7 @@ App web sin servidor ni instalación: se abre `index.html` desde cualquier aloja
 - Pruebas: `node pruebas/prueba.js`, `node pruebas/prueba-canciones.js`, `node pruebas/prueba-alinear.js` y `node pruebas/navegador.js <ejercicios|canciones|pantallas> <carpeta>` (necesita Playwright).
 - `audio/piano/`: Salamander Grand Piano, de Alexander Holm, CC BY 3.0 (conservar el crédito en Perfil). Prueba de sonido: `node pruebas/navegador.js piano <carpeta>`.
 - **Antes de subir un cambio: `node preparar.js`.** Actualiza `sw.js`, que guarda la app en cada aparato para abrir sin internet. Sin ese paso, quien ya la tenga seguirá viendo la versión anterior.
+- `node pruebas/transiciones.js <carpeta>` prueba las transiciones entre pantallas (están al final de `css/estilo.css`).
 - `js/instalar.js`: pantalla de inicio del iPhone y pantalla encendida. `node pruebas/sin-internet.js <carpeta>` prueba la app en una subcarpeta y sin conexión.
 - Los perfiles y las canciones se guardan solo en el aparato de cada persona; nunca se suben. No agregar canciones a este repositorio.
 - `fuentes/`: Figtree y Gabarito, con licencia SIL OFL 1.1.
