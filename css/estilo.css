@@ -91,7 +91,7 @@ dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-hei
 .icono{border:0;background:none;padding:10px;display:grid;place-items:center;min-width:46px;border-radius:99px}
 .pildora{border:1.5px solid var(--linea);border-radius:99px;padding:6px 14px;font-weight:600;font-size:14px;box-shadow:0 4px 14px #0001}
 #d-ficha,#d-nueva{text-align:center}
-#d-ficha[open],#d-nueva[open]{display:flex;flex-direction:column}
+#d-ficha,#d-nueva{flex-direction:column}#d-ficha[open],#d-nueva[open]{display:flex}
 #d-ficha>*,#d-nueva>*{flex:none}
 .cuerpo{width:min(100%,560px);margin:0 auto;padding:4px 18px 20px;flex:1 0 auto!important}
 .cuerpo .tipo{color:var(--suave);margin:0 auto 4px}.cuerpo p{margin-inline:auto}
@@ -168,3 +168,20 @@ button,nav a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .mandos{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 .saltos{top:env(safe-area-inset-top,0px)}
 @media(max-width:860px){main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}}
+
+/* Transiciones entre pantallas: solo estilo, para no retrasar el sonido ni el micrófono.
+   Al cerrar, el diálogo sigue pintado un momento: por eso queda fijo, encima y sin recibir toques. */
+dialog{position:fixed;inset:0;z-index:10}
+dialog::backdrop{background:none}
+dialog:not([open]){pointer-events:none}
+@keyframes entrar{from{opacity:0;transform:translateY(12px)}}
+@keyframes subir{from{opacity:0;transform:translateY(60px)}}
+@media(prefers-reduced-motion:no-preference){
+  nav a{transition:color .2s,background-color .2s}
+  main>section{animation:entrar .24s ease-out}
+  .hoja{animation:subir .26s cubic-bezier(.2,.8,.3,1)}
+  dialog{opacity:0;transform:translateY(28px);transition:opacity .18s ease-in,transform .18s ease-in,display .18s allow-discrete,overlay .18s allow-discrete}
+  dialog[open]{opacity:1;transform:none;transition-duration:.26s;transition-timing-function:cubic-bezier(.2,.8,.3,1)}
+  #d-play{transform:none}
+  @starting-style{dialog[open]{opacity:0;transform:translateY(28px)}#d-play[open]{transform:none}}
+}
