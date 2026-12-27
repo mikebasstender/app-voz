@@ -1,6 +1,6 @@
 {
-  "name": "Segunda voz",
-  "short_name": "Segunda voz",
+  "name": "Voice Training",
+  "short_name": "Voice Training",
   "description": "Afinador, ejercicios de canto, segundas voces y canciones por frases.",
   "lang": "es",
   "start_url": "./",

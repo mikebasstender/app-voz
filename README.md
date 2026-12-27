@@ -1,4 +1,5 @@
-# Segunda voz
+# Voice Training
+Al principio se llamó "Segunda voz". Las claves internas `segunda-voz` (`js/datos.js`, `preparar.js`) no se cambian: si se renombran, se pierden los perfiles y canciones ya guardados.
 App web sin servidor ni instalación: se abre `index.html` desde cualquier alojamiento estático con https (el micrófono lo exige).
 - `js/musica.js`: ejercicios y evaluación. `js/tono.js`: detección de la nota. `js/audio.js`: micrófono y guías. `js/motor.js`: pistas a la vez, velocidad y tono. `js/linea.js`: melodía y frases de una canción. `js/alinear.js`: alinea las pistas con el preconteo. `js/datos.js`: todo lo que se guarda (cambiar aquí para usar cuentas). `js/lecciones.js`: teoría y videos. `js/dibujo.js`, `js/practica.js`, `js/canciones.js`, `js/app.js`: pantallas.
 - Pruebas: `node pruebas/prueba.js`, `node pruebas/prueba-canciones.js`, `node pruebas/prueba-alinear.js` y `node pruebas/navegador.js <ejercicios|canciones|pantallas> <carpeta>` (necesita Playwright).
