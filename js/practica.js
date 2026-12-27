@@ -62,7 +62,7 @@ function acento(e, n) {
 }
 let sonando = 0;
 $('fi-oir').onclick = async () => {
-  if (!sonando) await Audio_.listo();
+  if (!sonando) try { await Audio_.listo(); } catch (e) { aviso('fi-aviso', mensajeMicro(e)); return; }
   if (!$('d-ficha').open) return;
   if (sonando) { sonando = 0; Audio_.callar(); $('fi-ot').textContent = 'Escuchar'; return; }
   const e = S.ej, mia = ++S.toque || (S.toque = 1), t0 = Audio_.ahora + 0.15, lim = e.acordes?.[1]?.t ?? e.dur;
@@ -126,7 +126,7 @@ async function empezar() {
       }
     }
     diE(Audio_.teclas ? '' : 'Trayendo el piano…'); await Audio_.listo(); diE('');
-  } catch (e) { if (sigue()) { S.corre = null; diE(''); hoja('Sin micrófono', mensajeMicro(e), [['Probar otra vez', empezar, true], ['Salir', salir]]); } return; }
+  } catch (e) { if (sigue()) { S.corre = null; diE(''); hoja(e.name === 'AudioTrabado' ? 'Sin sonido' : 'Sin micrófono', mensajeMicro(e), [['Probar otra vez', empezar, true], ['Salir', salir]]); } return; }
   if (!sigue()) return;
   try { navigator.wakeLock?.request('screen').then(w => { if (sigue()) pantalla = w; else w.release(); }, () => {}); } catch {}
   c.ini = Audio_.ahora; correr(c);

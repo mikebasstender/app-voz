@@ -77,7 +77,7 @@ function verAfinador() {
   for (let n = NOMBRES.c[a % 12].length > 1 ? a - 1 : a; n <= b; n++) {
     const negra = NOMBRES.c[n % 12].length > 1;
     const k = el('button', { className: negra ? 'negra' : '', textContent: nn(n, !negra), onclick: async () => {
-      await Audio_.listo(); Audio_.nuevoBus(); Audio_.separar = false; Audio_.nota(n, Audio_.ahora + 0.02, 1.4, 0.35, 'guia'); F.mudo = Audio_.ahora + 1.7;
+      try { await Audio_.listo(); aviso('af-aviso', ''); } catch (e) { aviso('af-aviso', mensajeMicro(e)); return; } Audio_.nuevoBus(); Audio_.separar = false; Audio_.nota(n, Audio_.ahora + 0.02, 1.4, 0.35, 'guia'); F.mudo = Audio_.ahora + 1.7;
     } });
     k.dataset.n = n; teclas.push(k);
   }
@@ -124,7 +124,7 @@ async function alternarAfinador() {
     } else {
       F.prev = null;
       if (t - ult > 0.35) F.tramo = [];
-      if (t - ult > 1.2) { F.nota = null; $('af-a').style.opacity = 0; di(t < F.mudo ? 'Escucha y luego iguálala' : 'Te escucho. Canta una nota.'); }
+      if (t - ult > 1.2) { F.nota = null; $('af-a').style.opacity = 0; di(t < F.mudo ? 'Escucha y luego iguálala' : Audio_.intentos > 1 ? microMudo() : 'Te escucho. Canta una nota.'); }
     }
     if (F.nota != null) F.centro += (F.nota - F.centro) * 0.08;
     document.querySelectorAll('.teclado button').forEach(k => k.classList.toggle('suena', +k.dataset.n === F.nota));
@@ -161,8 +161,8 @@ function verVoz() {
   document.querySelector('label[for=vo-nombre]').textContent = p ? 'Agregar a otra persona en este aparato' : 'Nombre';
   if (!p) return;
   verLogros(p);
-  for (const k of ['low', 'high']) $('vo-' + k).textContent = p[k] == null ? '–' : nn(p[k]);
-  document.querySelectorAll('[data-b]').forEach(b => { b.textContent = buscando?.k === b.dataset.b ? 'Guardar esta nota' : 'Buscar cantando'; });
+  for (const k of ['low', 'high']) { const v = buscando?.k === k && buscando.v != null ? buscando.v : p[k]; $('vo-' + k).textContent = v == null ? '–' : nn(v); }
+  verBusca();
   $('vo-cambio').hidden = !conRango(); if (conRango()) { $('vo-c').textContent = nn(cambioDe(p)); $('vo-k').textContent = nn(cabezaDe(p)); } $('vo-cabeza').hidden = !conRango();
   document.querySelectorAll('[data-r]').forEach(b => { b.disabled = p.low == null && p.high == null; });
   if (!buscando) $('vo-e').textContent = conRango() ? `Abarcas ${p.high - p.low} semitonos. Los ejercicios se quedan un poco adentro.` : p.low != null || p.high != null ? 'Falta el otro extremo.' : 'Empieza buscando tu nota más grave.';
@@ -175,32 +175,50 @@ function ponerRango(k, v) {
 document.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => { const [k, d] = b.dataset.r.split(','), p = yo(); if (p[k] == null) return; ponerRango(k, p[k] + +d); verVoz(); }; });
 document.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { yo().cambio = Math.max(52, Math.min(74, cambioDe(yo()) + +b.dataset.c)); guardar(); verVoz(); }; });
 document.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { yo().cabeza = Math.max(cambioDe(yo()) + 4, Math.min(88, cabezaDe(yo()) + +b.dataset.k)); guardar(); verVoz(); }; });
-document.querySelectorAll('[data-b]').forEach(b => { b.onclick = async () => {
-  const k = b.dataset.b;
-  if (buscando?.k === k) {
-    const v = buscando.v; buscando = null; Audio_.cerrarMicro();
-    if (v != null) ponerRango(k, v);
-    verVoz(); if (v == null) $('vo-e').textContent = 'No alcancé a oír una nota sostenida. Prueba otra vez.';
-    return;
-  }
-  buscando = null;
-  if (!await encender('vo-aviso') || vista !== 'perfil') return;
-  const q = buscando = { k, v: null, u: [] }; verVoz();
-  $('vo-e').textContent = k === 'low' ? 'Canta «a» en una nota cómoda y ve bajando. Sostén cada nota un segundo.' : 'Canta «a» en una nota cómoda y ve subiendo. Para antes de que apriete.';
+// El afinador de la búsqueda se mueve con cada sonido; la nota solo se registra si se sostiene.
+const SOSTEN = 0.7, PISO_BUSCA = 0.0015;
+const guia = k => k === 'low' ? 'Canta «a» en una nota cómoda y ve bajando. Sostén cada nota un segundo.' : 'Canta «a» en una nota cómoda y ve subiendo. Para antes de que apriete.';
+function verBusca() {
+  const q = buscando;
+  document.querySelectorAll('[data-b]').forEach(b => { b.textContent = q?.k !== b.dataset.b ? 'Buscar cantando' : q.v == null ? 'Cancelar' : 'Guardar esta nota'; b.classList.toggle('fuerte', q?.k === b.dataset.b && q.v != null); });
+  $('bu').hidden = !q; $('bu-otra').hidden = q?.v == null;
+}
+function buscar(k) {
+  const q = buscando = { k, v: null, u: [], oyo: performance.now() }; verVoz();
+  $('bu-n').textContent = '–'; $('bu-a').style.opacity = 0; $('bu-v').style.width = $('bu-s').style.width = 0;
+  let tex = ''; const di = x => { if (x !== tex) { tex = x; $('vo-e').textContent = x; } };
+  const tengo = () => `Tengo ${nn(q.v)}. ${k === 'low' ? 'Si puedes bajar cómodo, sigue' : 'Si puedes subir sin apretar, sigue'}; si no, guárdala.`;
+  di(guia(k)); $('bu').scrollIntoView({ block: 'nearest' });
   const paso = () => {
     if (buscando !== q) return;
-    const t = Audio_.ahora, m = Audio_.leer();
-    if (m == null) q.u = []; else { q.u.push({ t, m }); while (q.u[0].t < t - 0.8) q.u.shift(); }
-    if (q.u.length > 10 && t - q.u[0].t > 0.7) {
-      const ms = q.u.map(x => x.m), n = Math.round(mediana(ms));
-      if (Math.max(...ms) - Math.min(...ms) < 1.3 && (q.v == null || (k === 'low' ? n < q.v : n > q.v))) {
-        q.v = n; $('vo-' + k).textContent = nn(n);
-        $('vo-e').textContent = `Tengo ${nn(n)}. ${k === 'low' ? 'Si puedes bajar cómodo, sigue' : 'Si puedes subir sin apretar, sigue'}; si no, guárdala.`;
-      }
-    }
     requestAnimationFrame(paso);
+    const ya = performance.now();
+    if (Audio_.ctx.state !== 'running') return;
+    const t = Audio_.ahora, m = Audio_.leer(PISO_BUSCA), db = 20 * Math.log10(Audio_.nivel + 1e-6);
+    $('bu-v').style.width = Math.max(0, Math.min(100, (db + 65) / 50 * 100)) + '%';
+    q.u.push({ t, m }); while (q.u[0].t < t - 1.2) q.u.shift();
+    const s = sostenida(q.u);
+    $('bu-s').style.width = Math.min(100, s.dur / SOSTEN * 100) + '%';
+    if (m != null) {
+      q.oyo = ya; const n = Math.round(m), cs = (m - n) * 100;
+      $('bu-n').textContent = nn(n); $('bu-a').style.opacity = 1; $('bu-a').style.left = 50 + cs + '%';
+      if (s.dur >= SOSTEN && (q.v == null || (k === 'low' ? s.nota < q.v : s.nota > q.v))) { q.v = s.nota; $('vo-' + k).textContent = nn(q.v); verBusca(); }
+      di(q.v == null ? 'Te oigo. Sostén esa nota hasta llenar la barra.' : tengo());
+    } else if (ya - q.oyo > 600) {
+      $('bu-n').textContent = '–'; $('bu-a').style.opacity = 0;
+      if (q.v != null) di(tengo());
+      else if (ya - q.oyo > 3000) di(db < -75 ? microMudo() : db < -50 ? 'Te oigo muy bajo. Acércate al micrófono o súbele la ganancia.' : 'Oigo sonido, pero no una nota clara. Canta una «a» larga, sin ruido de fondo.');
+    }
   };
   paso();
+}
+$('bu-otra').onclick = () => { if (buscando) buscar(buscando.k); };
+document.querySelectorAll('[data-b]').forEach(b => { b.onclick = async () => {
+  const k = b.dataset.b, antes = buscando; buscando = null;
+  if (antes?.v != null) ponerRango(antes.k, antes.v);
+  if (antes?.k === k) { Audio_.cerrarMicro(); verVoz(); return; }
+  if (!await encender('vo-aviso') || vista !== 'perfil') { verVoz(); return; }
+  buscar(k);
 }; });
 $('vo-nuevo').onsubmit = e => {
   e.preventDefault();
@@ -241,6 +259,9 @@ $('vo-borrar').onclick = () => {
 // ---------- Arranque ----------
 const alto = () => { pararAfinador(); buscando = null; if (S.corre) { parar(); hoja('Se detuvo', 'La práctica se corta si sales de la app o se pierde el micrófono.', [['Empezar otra vez', empezar, true], ['Salir', salir]]); } if (C.f) { suena(false); C.mic = false; mandos(); } Audio_.cerrarMicro(); pintar(); };
 addEventListener('micro-perdido', alto);
+addEventListener('audio-trabado', () => { const e = mensajeMicro({ name: 'AudioTrabado' }); alto(); if (vista === 'afinador') aviso('af-aviso', e); if (vista === 'perfil') aviso('vo-aviso', e); });
+// Al crear el audio de nuevo, su reloj empieza en cero.
+addEventListener('audio-nuevo', () => { F.cuadros = []; F.tramo = []; F.mudo = 0; if (buscando) buscando.u = []; if (C.motor) { const f = C.f; C.motor.cerrar(); C.motor = null; abrirCancion(f); } });
 addEventListener('hashchange', ir);
 document.addEventListener('visibilitychange', () => { if (document.hidden && (S.corre || F.on || buscando || (C.f && C.mic))) alto(); });
 addEventListener('resize', () => { if (vista === 'afinador' && !F.on) dibAfinador(0); if (C.f && !C.suena) dibCancion(); });

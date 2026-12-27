@@ -1,5 +1,5 @@
 // Pruebas en Chrome con un cantante simulado.
-// Uso: node pruebas/navegador.js <ejercicios|canciones|pantallas> <carpeta de capturas>
+// Uso: node pruebas/navegador.js <ejercicios|canciones|pantallas|rango|congelado> <carpeta de capturas>
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..'), [, , cual, out] = process.argv;
 const perfil = { perfiles: [{ id: 'a1', nombre: 'Prueba', low: 48, high: 69, pasos: { '1.1': { hist: [1, 1, 0, 1, 1], superado: true } }, dias: {}, calento: Date.now() }], activo: 'a1', notas: 'do' };
@@ -114,6 +114,39 @@ const pruebas = {
     await p.evaluate(async () => { const [f] = await Canciones.lista(); for (const k of ['corre', 'duras', 'golpes', 'pulso', 'dudas']) delete f[k]; await Canciones.guardar(f); await verCanciones(); });
     await p.click('.tarjeta >> nth=1'); await p.waitForFunction(() => C.listo); console.log('canción antigua:', await p.txt('#so-ae')); await p.click('#so-auto'); await p.waitForFunction(() => /Alineé/.test(document.getElementById('so-ae').textContent)); await p.evaluate(() => { window.confirmado = 1; }); await p.click('#so-borrar'); await p.click('#so-e button'); await p.waitForTimeout(400); console.log('tras borrar:', await p.locator('.tarjeta').count() - 1);
     await p.click('.mas'); await p.setInputFiles('#nu-varias', [f('roto.mp3', Buffer.from('nada'))]); await p.click('#nu-ir'); await p.waitForTimeout(600); console.log('archivo roto:', await p.txt('#nu-e'));
+  },
+  // Imita el fallo de iOS: el audio dice estar encendido, pero el reloj no avanza.
+  async congelado() {
+    const malo = (c, m) => { if (!c) errores.push(m); };
+    const congela = (p, terco) => p.evaluate(terco => { const c = Audio_.ctx; let fijo = c.currentTime; Object.defineProperty(c, 'currentTime', { configurable: true, get: () => fijo }); Object.defineProperty(c, 'state', { configurable: true, get: () => 'running' }); c.resume = () => { if (terco) return new Promise(() => {}); delete c.currentTime; delete c.state; delete c.resume; return c.resume(); }; window.viejo = c; }, terco);
+    for (const terco of [false, true]) {
+      const p = await abrir(390, 844), tecla = () => p.click('.teclado button >> nth=3'); await p.ir('afinador'); await tecla(); await p.waitForTimeout(400); await congela(p, terco);
+      if (terco) await p.waitForTimeout(3800); await tecla(); await p.waitForTimeout(1500);
+      console.log(terco ? 'no responde:' : 'se reinicia:', await p.evaluate(() => [Audio_.ctx !== viejo, !!Audio_.bus?.nodos.length, Audio_.estado])); malo(await p.evaluate(() => Audio_.ctx.currentTime > 0 && Audio_.bus?.nodos.length > 0), 'teclado mudo');
+      await p.waitForFunction(() => Audio_.ahora > F.mudo); await p.click('#af-ir'); await p.evaluate(() => voz(57)); await p.waitForTimeout(1000); console.log(await p.evaluate(() => [F.on, F.nota, F.mudo, Audio_.estado])); malo(await p.txt('#af-n') === await p.evaluate(() => nn(57)), 'afinador sordo');
+      await congela(p, terco); await p.waitForTimeout(4200); console.log('a mitad:', await p.txt('#af-ir'), '|', await p.txt('#af-aviso'));
+      malo(await p.evaluate(() => F.on) === !terco, 'a mitad');
+      if (terco) { await p.click('#af-ir'); await p.waitForTimeout(400); await p.evaluate(() => voz(60)); await p.waitForTimeout(900); console.log(await p.evaluate(() => [F.on, F.nota, F.mudo, Audio_.intentos, Audio_.estado])); malo(await p.txt('#af-n') === await p.evaluate(() => nn(60)), 'no se recupera al tocar'); }
+    }
+    // Nada lo despierta: lo dice y no se queda esperando.
+    const p = await abrir(390, 844); await p.ir('afinador'); await p.evaluate(() => { const AC = window.AudioContext; window.AudioContext = function () { const c = new AC(); Object.defineProperty(c, 'currentTime', { get: () => 0 }); c.resume = () => new Promise(() => {}); return c; }; });
+    await p.click('.teclado button >> nth=3'); await p.waitForTimeout(3500); console.log('sin arreglo:', await p.txt('#af-aviso')); malo(/en pausa/.test(await p.txt('#af-aviso')), 'sin aviso'); await p.cabe('aviso');
+  },
+  // Buscar el rango cantando: afinador en vivo, voz con cortes, micrófono mudo o bajo, y 96 kHz.
+  async rango() {
+    const malo = (c, m) => { if (!c) errores.push(m); };
+    for (const [w, h, esquema] of [[390, 844, 'light'], [1280, 800, 'dark']]) {
+      const p = await abrir(w, h, { esquema, datos: { ...perfil, perfiles: [{ ...perfil.perfiles[0], low: null, high: null }] } }); await p.locator('a[href="#perfil"]:visible').first().click();
+      if (w > 1000) await p.evaluate(() => { Audio_.ctx = new AudioContext({ sampleRate: 96000 }); });
+      await p.click('[data-b=low]'); await p.waitForTimeout(3500); console.log(w, 'mudo:', await p.txt('#vo-e'), '|', await p.txt('[data-b=low]')); malo(/No llega sonido/.test(await p.txt('#vo-e')), 'mudo sin aviso');
+      await p.evaluate(() => voz(55.2)); await p.waitForTimeout(350); console.log('en vivo:', await p.txt('#bu-n'), await p.txt('#vo-e')); malo(await p.txt('#bu-n') === await p.evaluate(() => nn(55)), 'no sigue la voz');
+      await p.waitForTimeout(900); await p.cabe('rango'); await p.foto(`rango-${w}`);
+      await p.evaluate(() => { let i = 0; window.iv = setInterval(() => voz(++i % 5 ? 47 : null), 60); }); await p.waitForTimeout(1500); await p.evaluate(() => clearInterval(iv));
+      await p.click('[data-b=low]'); malo(await p.evaluate(() => yo().low === 47), 'grave con cortes'); malo(await p.isHidden('#bu'), 'afinador abierto');
+      await p.click('[data-b=high]'); await p.evaluate(() => voz(67)); await p.waitForTimeout(1300); await p.click('#bu-otra'); malo(await p.txt('[data-b=high]') === 'Cancelar', 'empezar de nuevo'); await p.waitForTimeout(1300); await p.click('[data-b=high]');
+      console.log('guardado:', await p.txt('#vo-low'), await p.txt('#vo-high')); malo(await p.evaluate(() => yo().high === 67 && !Audio_.stream), 'aguda');
+      await p.click('[data-b=low]'); await p.click('[data-b=low]'); malo(await p.evaluate(() => yo().low === 47), 'cancelar cambia el rango');
+    }
   },
   async pantallas() {
     const n = await abrir(390, 844, { datos: null }); await n.foto('nuevo'); await n.fill('#vo-nombre', '<b>Ana</b>'); await n.click('#vo-nuevo button');

@@ -110,7 +110,7 @@ $('so-auto').onclick = async () => {
   } catch { $('so-ae').textContent = 'No pude abrir las pistas para alinearlas.'; $('so-auto').disabled = false; }
 };
 $('so-conteo').onclick = async () => {
-  await Audio_.abrir(); const f = C.f; suena(false);
+  if (!await despierto() || !C.motor) return; const f = C.f; suena(false);
   const fin = f.golpes[f.golpes.length - 1] + f.pulso * 0.9; C.conteo = true; C.cuadros = [];
   claves().forEach(k => { C.vol[k] = 0.8; }); vols(); mandos();
   C.motor.orden({ bucle: [0, fin], ir: 0 }); C.pos = 0; suena(true);
@@ -118,6 +118,7 @@ $('so-conteo').onclick = async () => {
 };
 
 // ---------- Reproductor ----------
+async function despierto() { try { await Audio_.abrir(); return true; } catch (e) { $('so-e').textContent = mensajeMicro(e); return false; } }
 const claves = () => Object.keys(PISTAS).filter(k => C.f.pistas[k]);
 async function abrirCancion(f) {
   completar(f);
@@ -131,7 +132,7 @@ async function abrirCancion(f) {
     const m = await crearMotor(ctx, recibir); if (C.f !== f) return m.cerrar();
     C.motor = m; C.motor.orden({ pistas, sr: SR, corre: claves().map(k => f.corre[k]) }); C.listo = true; irFrase(0);
     di(claves().length > 1 && (f.nueva || f.sinConteo || f.dudas.length) ? `${estadoAlinear(f)} Está más abajo, en «Alinear pistas».` : f.dudosa[C.linea] ? 'En esta pista parecen sonar varias voces a la vez, así que la línea puede salir mal en algunas partes.' : C.linea ? 'Toca reproducir. La línea negra es la que vas a cantar.' : 'Toca reproducir.');
-  } catch { di('No pude abrir esta canción. Bórrala y vuelve a cargarla.'); }
+  } catch (e) { di(e?.name === 'AudioTrabado' ? mensajeMicro(e) : 'No pude abrir esta canción. Bórrala y vuelve a cargarla.'); }
   mandos();
 }
 function cerrarCancion() {
@@ -209,7 +210,7 @@ function mandos() {
   $('so-linea').replaceChildren(...(cs.length ? cs.map(k => { const b = el('button', { textContent: PISTAS[k], onclick: () => { C.linea = k; C.cuadros = []; mandos(); dibCancion(); if (C.f.dudosa[k]) $('so-e').textContent = 'En esta pista parecen sonar varias voces a la vez, así que la línea puede salir mal en algunas partes.'; } }); b.setAttribute('aria-pressed', C.linea === k); return b; }) : [el('p', { className: 'bajada', textContent: 'Sin una pista de voz no puedo mostrar la melodía ni medir tu afinación.' })]));
 }
 const vols = () => C.motor?.orden({ vol: claves().map(k => C.vol[k]) });
-$('so-play').onclick = async () => { await Audio_.abrir(); suena(!C.suena); };
+$('so-play').onclick = async () => { if (await despierto()) suena(!C.suena); };
 $('so-ant').onclick = () => irFrase(C.i - (posAhora() - C.f.frases[C.i][0] > 2 ? 0 : 1));
 $('so-sig').onclick = () => irFrase(C.i + 1);
 $('so-bucle').onclick = () => { C.bucle = !C.bucle; C.conteo = false; C.motor.orden({ bucle: C.bucle ? C.f.frases[C.i] : null }); mandos(); };

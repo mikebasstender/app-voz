@@ -107,6 +107,13 @@
       <div class="lado"><span>Más aguda</span><p id="vo-high" class="nota"></p>
         <div class="fila"><button data-r="high,-1" aria-label="Bajar la nota aguda">−</button><button data-r="high,1" aria-label="Subir la nota aguda">+</button><button data-b="high">Buscar cantando</button></div></div>
       <p id="vo-e" class="estado" aria-live="polite"></p>
+      <div id="bu" class="busca" hidden>
+        <p id="bu-n" class="nota">–</p>
+        <div class="aguja" aria-hidden="true"><i class="medio"></i><i id="bu-a" class="punta"></i></div>
+        <div class="extremos"><span>Bajo</span><span>Alto</span></div>
+        <div class="medidor"><span>Volumen</span><i><b id="bu-v"></b></i><span>Sostén</span><i><b id="bu-s" class="lleno"></b></i></div>
+        <button id="bu-otra" class="chica" hidden>Empezar de nuevo</button>
+      </div>
     </div>
     <div id="vo-aviso" class="aviso" hidden></div>
     <div id="vo-cambio" class="cambio"><div><b>Zona de cambio</b><p class="bajada">Donde tu voz suele pasar de pecho a cabeza. Es un cálculo: corrígelo con la nota donde sientas el cambio.</p></div><div class="fila"><button data-c="-1" aria-label="Bajar la zona de cambio">−</button><b id="vo-c" class="valor"></b><button data-c="1" aria-label="Subir la zona de cambio">+</button></div></div>

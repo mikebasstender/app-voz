@@ -83,8 +83,10 @@ function aviso(id, texto, botones = []) {
 const mensajeMicro = e => ({
   NotAllowedError: 'El navegador no dio permiso para usar el micrófono. Si acabas de aceptarlo, toca otra vez. Si abriste esto dentro de otra app, ábrelo en Chrome o Safari.',
   NotFoundError: 'No encontré ningún micrófono en este aparato.',
+  AudioTrabado: `El aparato dejó en pausa el audio de la app. Toca otra vez. Si sigue igual, cierra la app del todo y vuelve a abrirla. (${Audio_.estado})`,
   NotReadableError: 'Otra app está usando el micrófono. Ciérrala y prueba de nuevo.',
 }[e.name] || 'Este navegador no deja usar el micrófono aquí. Prueba con Chrome o Safari.');
+const microMudo = () => `No llega sonido de «${Audio_.micro}». Revisa que no esté silenciado y que sea el micrófono que usas. Si sigue igual, cierra la app del todo y vuelve a abrirla. (${Audio_.estado})`;
 async function encender(idAviso) {
   try { await Audio_.abrirMicro(); if (idAviso) aviso(idAviso, ''); return true; }
   catch (e) { if (idAviso) aviso(idAviso, mensajeMicro(e)); else throw e; return false; }

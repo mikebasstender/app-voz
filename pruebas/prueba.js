@@ -13,6 +13,12 @@ console.log('peor error de afinación (centésimas):', peor.toFixed(2));
 ok(T.detectarTono(new Float32Array(4096), 48000) === null);
 let falsos = 0; for (let r = 0; r < 100; r++) falsos += T.detectarTono(Float32Array.from({ length: 4096 }, () => .2 * (Math.random() - .5)), 48000) ? 1 : 0;
 ok(falsos < 5, 'ruido tomado como nota: ' + falsos);
+// Nota sostenida: aguanta cortes y saltos de octava breves; no toma notas cortas ni barridos rápidos.
+const serie = (f, d = 1.1) => Array.from({ length: Math.round(d * 60) }, (_, i) => ({ t: i / 60, m: f(i / 60, i) }));
+let r0 = T.sostenida(serie((t, i) => i % 9 === 0 ? null : i % 13 === 0 ? 62 : 50.1)); ok(r0.nota === 50 && r0.dur > .9, 'cortes');
+r0 = T.sostenida(serie(t => 50 + .5 * Math.sin(35 * t))); ok(r0.nota === 50 && r0.dur > .9, 'vibrato');
+ok(T.sostenida(serie(t => t < .7 ? 50 : 55)).dur < .45, 'nota corta'); ok(T.sostenida(serie(t => 50 + 8 * t)).dur < .4, 'barrido');
+ok(T.sostenida(serie(() => null)).dur === 0 && T.sostenida(serie(t => t < .8 ? 50 : null)).dur === 0, 'silencio'); ok(T.sostenida([]).dur === 0);
 // Ejercicios: nunca salen del rango y respetan el intervalo
 for (let low = 36; low <= 62; low++) for (let s = 7; s <= 30; s++) for (const p of M.PASOS) for (let r = 0; r < 12; r++) {
   const e = M.crearEjercicio(p.id, { low, high: low + s }); ok(e, `sin ejercicio ${p.id} ${low}+${s}`);
