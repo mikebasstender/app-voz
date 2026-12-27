@@ -132,7 +132,7 @@
   <label for="vo-codigo">¿Tienes un código de otro aparato? Pégalo aquí</label>
   <div class="fila"><input id="vo-codigo" autocomplete="off"><button id="vo-pegar">Traer perfil</button></div>
   <p id="vo-msg" class="estado" aria-live="polite"></p>
-  <p class="bajada creditos">Piano: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a>, de Alexander Holm, con licencia <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Muestras recortadas y convertidas a MP3.</p>
+  <p class="bajada creditos">Piano: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a>, de Alexander Holm, con licencia <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Muestras recortadas y convertidas a MP3.<br>Voz de las demostraciones: CHiAKi (DiffSinger), una voz virtual de <a href="https://chiaki.ch/en/character/chiaki">chiaki.ch</a>.</p>
 </section>
 </main>
 
@@ -153,6 +153,7 @@
 <dialog id="d-play" aria-label="Práctica">
   <canvas id="pl-cv" role="img" aria-label="Las notas pasan de derecha a izquierda; tu voz se dibuja encima"></canvas>
   <div class="tapa"><p id="pl-e" class="estado" aria-live="polite"></p><button id="pl-p" class="icono" aria-label="Pausar"><svg><use href="#i-pausa"/></svg></button></div>
+  <button id="pl-sal" class="saltar" hidden>Saltar</button>
   <div class="avance"><i id="pl-b"></i></div>
   <div id="pl-hoja" class="hoja" hidden></div>
 </dialog>
@@ -243,6 +244,7 @@
 </dialog>
 <script src="js/musica.js"></script>
 <script src="js/tono.js"></script>
+<script src="js/voces.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/motor.js"></script>
 <script src="js/linea.js"></script>

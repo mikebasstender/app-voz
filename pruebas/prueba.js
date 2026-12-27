@@ -34,13 +34,20 @@ for (let low = 36; low <= 62; low++) for (let s = 7; s <= 30; s++) for (const p 
 }
 for (let low = 36; low <= 62; low++) for (let s = 7; s <= 30; s++) for (const v of M.VOCALIZOS) {
   const c = M.crearVocalizo(v.id, { low, high: low + s });
-  if (!c) { ok((s < 12 || v.zona) && !M.CALENTAMIENTO.includes(v.id), 'no cabe ' + v.id); continue; }
+  const pide = v.patron ? Math.max(...v.patron.split(' ').map(x => parseInt(x)).filter(x => x === x)) : 7;
+  if (!c) { ok((s < 12 || v.zona || (pide > 7 && s < 19)) && !M.CALENTAMIENTO.includes(v.id), 'no cabe ' + v.id); continue; }
   if (v.zona === 'pecho') c.segunda.forEach(x => ok(x.m <= M.cambioDe({ low }), 'pecho muy arriba'));
   if (v.zona === 'cabeza') c.segunda.forEach(x => ok(x.m >= M.cambioDe({ low }), 'cabeza muy abajo'));
   if (c.oido) c.segunda.forEach(x => { const q = c.acordes[x.ronda]; ok(x.m === q.m + M.ACORDES[x.tipo][x.k] && q.notas.some(y => (y - x.m) % 12 === 0), 'acorde'); });
   c.segunda.forEach(x => ok(x.m >= low && x.m <= (v.zona === 'cabeza' ? M.cabezaDe({ low, high: low + s }) : low + s), 'vocalizo fuera ' + v.id));
 }
 console.log('duraciones (s):', M.VOCALIZOS.map(v => v.id + ' ' + M.crearVocalizo(v.id, { low: 48, high: 67 })?.dur.toFixed(0)).join(', '));
+// La muestra es la primera vuelta, y en percepción no revela el primer acorde.
+for (const v of M.VOCALIZOS) { const r = { low: 45, high: 69 }, e = M.crearVocalizo(v.id, r), d = M.crearMuestra(v.id, e, r); ok(d.dur > 1 && d.dur < 35, 'muestra ' + v.id + ' ' + d.dur); if (!e.tramos && !e.oido) ok(d.segunda.length === e.segunda.length / v.veces, 'vuelta ' + v.id); }
+ok(new Set(M.VOCALIZOS.map(v => v.id)).size === M.VOCALIZOS.length, 'id repetido');
+// Las formas nuevas, en semitonos.
+const semis = id => M.crearMuestra(id, M.crearVocalizo(id, { low: 40, high: 70 }), {}).segunda.map((n, i, a) => n.m - Math.min(...a.map(x => x.m))).join(' ');
+ok(semis('octava-media') === '0 4 7 12 16 19 17 14 11 7 5 2 0'); ok(semis('pmenor-sube') === '0 3 5 7 10 12'); ok(semis('menor-techo') === '12 10 12 8 12 7 12 5 12 3 12 2 12 0'); ok(semis('hu-du') === '0 0 2 4 4 5 7 7 5 4 4 2 0');
 // Evaluación
 const canta = (e, f, ret = 0) => { const q = []; for (let t = 0; t < e.dur + .4; t += .02) { const x = e.segunda.find(x => t - ret >= x.t && t - ret < x.t + x.d); q.push({ t, m: x ? f(x, t) : null }); } return M.evaluar(e, q); };
 for (const p of M.PASOS) for (let r = 0; r < 20; r++) {

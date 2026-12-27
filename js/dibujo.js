@@ -52,6 +52,8 @@ function pista(cv, { t, notas = [], lineas = [], cuadros = [], lo, hi, marcas = 
     else { c.fillStyle = n.tipo === 'principal' ? ROSA : n.tipo === 'otra' ? AMA : tinta; c.fill(); }
     const tx = n.silaba ?? nn(n.m, false);
     if (an > c.measureText(tx).width + 8) { c.textAlign = 'center'; c.fillStyle = n.tipo === 'oye' || tapada ? tinta : n.tipo === 'tu' ? fondo : '#2b0a14'; c.fillText(tx, a + an / 2, yn + 1); }
+    // En notas angostas la sílaba va encima, para que siempre se lea qué cantar.
+    else if (n.silaba && n.canta && !tapada && an > 17) { c.textAlign = 'center'; c.fillStyle = tinta; c.fillText(tx, a + an / 2, yn - g / 2 - 10); }
   }
   trazo(c, cuadros, x, y);
   // Columna de notas y punto de canto

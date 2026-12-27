@@ -192,6 +192,37 @@ const Audio_ = {
     else { g.gain.setValueAtTime(vol, Math.max(t + at, t + d - 0.05)); g.gain.linearRampToValueAtTime(0, t + d + (hasta != null ? 0.01 : 0.03)); }
     f.connect(g); g.connect(bus.g);
   },
+  // Voz cantada de las muestras (CHiAKi, ver README). js/voces.js dice qué hay grabado: cada ejercicio
+  // cada tres semitonos. Se toma la grabación más cercana y se ajusta hasta dos semitonos; si a esa
+  // altura no hay, se usa la octava vecina, y si tampoco, null: entonces suena el piano.
+  _voces: {},
+  async traerVoz(id, m, octavas = [0, 12, -12]) {
+    for (const oct of octavas) {
+      const T = (VOCES[id] || []).reduce((a, b) => a == null || Math.abs(b - m - oct) < Math.abs(a - m - oct) ? b : a, null);
+      if (T == null || Math.abs(T - m - oct) > 2) continue;
+      const u = `audio/voz/${id}-${T}.mp3?v=${VOCES_V}`;
+      const b = await Promise.race([this._voces[u] ||= fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(x => new OfflineAudioContext(1, 1, 44100).decodeAudioData(x)).catch(() => { delete this._voces[u]; return null; }), new Promise(r => setTimeout(r, 5000, null))]);
+      return b && { b, oct, ritmo: 2 ** ((m + oct - T) / 12) };
+    }
+    return null;
+  },
+  // t es cuando debe caer la primera vocal: la consonante suena un poco antes.
+  cantar(v, t, d = null, vol = 0.85) {
+    const { ctx, bus } = this, s = ctx.createBufferSource(), g = ctx.createGain(), a = Math.max(ctx.currentTime, t - VOCES_ANTES / v.ritmo);
+    s.buffer = v.b; s.playbackRate.value = v.ritmo; g.gain.setValueAtTime(vol, a);
+    if (d != null) { g.gain.setValueAtTime(vol, t + d - 0.08); g.gain.linearRampToValueAtTime(0, t + d); }
+    s.connect(g); g.connect(bus.g); s.start(a, Math.max(0, VOCES_ANTES - (t - a) * v.ritmo)); if (d != null) s.stop(t + d + 0.05);
+    bus.nodos.push(s);
+  },
+  // Aire: una inspiración o una «s», hechas con ruido.
+  aire(que, t, d) {
+    const { ctx, bus } = this, n = Math.ceil(ctx.sampleRate * 2), b = this._ruido?.sampleRate === ctx.sampleRate ? this._ruido : (this._ruido = ctx.createBuffer(1, n, ctx.sampleRate));
+    const x = b.getChannelData(0); if (!x[1]) for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), toma = que === 'Toma', v = toma ? 0.1 : 0.16, e = Math.min(0.12, d / 4);
+    s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = toma ? 1500 : 6500; f.Q.value = toma ? 0.8 : 1.2;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (toma ? d * 0.6 : e)); g.gain.setValueAtTime(v, t + d - e); g.gain.linearRampToValueAtTime(0, t + d);
+    s.connect(f); f.connect(g); g.connect(bus.g); s.start(t); s.stop(t + d + 0.05); bus.nodos.push(s);
+  },
   // Entrada del pianista: bajo y acorde, con las notas apenas desgranadas.
   acorde(tonica, t, d, vol = 0.14, menor = false) {
     const base = 48 + mod(tonica - 48, 12);
