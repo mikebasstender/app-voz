@@ -2,42 +2,115 @@
 const Audio_ = {
   ctx: null, stream: null, analizador: null, fuente: null, buf: null, bus: null, seguidor: null,
 
-  async abrir() {
-    if (!this.ctx) {
-      try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
-      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if (this.ctx.state !== 'running') await this.ctx.resume();
-    return this.ctx;
+  // En iPhone, sobre todo desde el icono de inicio, el audio puede decir que está encendido con el
+  // reloj congelado: ni suena ni oye (WebKit 263627, 276016 y 291892). Por eso, cada vez que se
+  // usa, se comprueba que el reloj avance; si no, se reinicia y, si hace falta, se crea de nuevo.
+  trabado: false, _abriendo: null,
+  async abrir() { this.despertar(); await this.asegurar(); return this.ctx; },
+  // Va dentro del toque de la persona, sin esperas antes: iOS solo deja encender el audio ahí.
+  despertar(tipo = this.stream ? 'play-and-record' : 'playback') {
+    this.sesion(tipo);
+    if (!this.ctx || this.trabado || this.ctx.state === 'closed') this.renovar();
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   },
+  // 'playback' suena por el altavoz aunque el iPhone esté en silencio; con micrófono hace falta la otra.
+  sesion(tipo) { try { const s = navigator.audioSession; if (s && s.type !== tipo) s.type = tipo; } catch {} },
+  renovar() {
+    const viejo = this.ctx;
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.bus = null; this.trabado = false;
+    if (!viejo) return;
+    this.nuevo = true; try { viejo.close().catch(() => {}); } catch {}
+    if (this.stream) this.conectar();
+  },
+  async avanza(ms) {
+    const c = this.ctx, t = c.currentTime, fin = performance.now() + ms;
+    while (performance.now() < fin) { await new Promise(r => setTimeout(r, 10)); if (this.ctx !== c) return false; if (c.state === 'running' && c.currentTime > t) return true; }
+    return false;
+  },
+  // Apagar y encender. En iOS estas órdenes a veces nunca responden, así que no se esperan sin límite.
+  async reiniciar() {
+    const c = this.ctx, tope = p => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, 300))]);
+    await tope(c.suspend()); await tope(c.resume());
+  },
+  asegurar() {
+    return this._abriendo ||= (async () => {
+      let bien = await this.avanza(900);
+      if (!bien) { await this.reiniciar(); bien = await this.avanza(400); }
+      if (!bien) { this.renovar(); this.ctx.resume().catch(() => {}); bien = await this.avanza(700); }
+      if (!bien) { this.trabado = true; throw new DOMException('', 'AudioTrabado'); }
+      if (this.nuevo) { this.nuevo = false; window.dispatchEvent(new Event('audio-nuevo')); }
+    })().finally(() => { this._abriendo = null; });
+  },
+  // Mientras la app está a la vista, avisa si el audio se congela a mitad de camino.
+  vigilar() {
+    let antes = -1, quieto = 0;
+    setInterval(() => {
+      const c = this.ctx; if (!c || document.hidden || this._abriendo || this.trabado) { quieto = 0; return; }
+      if (c.state === 'interrupted') c.resume().catch(() => {});
+      if (c.state === 'suspended' || c.currentTime !== antes) { antes = c.currentTime; quieto = 0; return; }
+      if (++quieto === 1) this.reiniciar();
+      if (quieto > 3) { quieto = 0; this.trabado = true; if (this.stream) window.dispatchEvent(new Event('audio-trabado')); }
+    }, 700);
+  },
+  // Resumen corto para saber qué pasó en un aparato que no tenemos a mano.
+  get estado() { const p = this.stream?.getTracks()[0]; return [this.ctx?.state, this.ctx?.sampleRate, this.ctx?.currentTime.toFixed(1), navigator.audioSession?.type, p && p.readyState + (p.muted ? ' mudo' : ''), this.nivel.toFixed(4)].map(x => x ?? '-').join(' · '); },
   get ahora() { return this.ctx.currentTime; },
   get salida() { return Math.min(0.4, this.ctx.outputLatency || this.ctx.baseLatency || 0.02); },
 
   // El navegador suele "limpiar" la voz para llamadas; eso daña la afinación y se apaga.
+  pedirMicro() { return navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); },
   async abrirMicro() {
-    const permiso = this.stream ? null : navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (this.stream && this.stream.getTracks()[0].readyState !== 'live') this.cerrarMicro();
+    this.despertar(this.stream ? undefined : 'play-and-record');
+    const permiso = this.stream ? null : this.pedirMicro();
     if (!this.stream && !permiso) throw new DOMException('', 'NotSupportedError');
-    const [st] = await Promise.all([permiso, this.abrir()]);
-    this.seguidor = new Seguidor();
-    if (this.stream) return;
-    this.stream = st;
-    this.fuente = this.ctx.createMediaStreamSource(st);
-    this.analizador = this.ctx.createAnalyser();
-    this.analizador.fftSize = 4096;
-    this.fuente.connect(this.analizador);
-    this.buf = new Float32Array(4096);
+    // La ventana del permiso puede pausar el audio: se comprueba después, no antes.
+    let st; try { st = await permiso; } catch (e) { this.sesion('playback'); throw e; }
+    this.seguidor = new Seguidor(); this.ceros = 0; this.intentos = 0;
+    if (st) this.usar(st);
+    try { await this.asegurar(); } catch (e) { this.cerrarMicro(); throw e; }
+  },
+  usar(st) {
+    this.stream = st; this.conectar();
     st.getTracks()[0].onended = () => { this.cerrarMicro(); window.dispatchEvent(new Event('micro-perdido')); };
+  },
+  conectar() {
+    try { this.fuente?.disconnect(); } catch {}
+    this.fuente = this.ctx.createMediaStreamSource(this.stream);
+    this.analizador = this.ctx.createAnalyser();
+    // Con interfaces de audio a 96 o 192 kHz hacen falta más muestras para abarcar el mismo tiempo.
+    this.paso = Math.max(1, Math.round(this.ctx.sampleRate / 48000));
+    this.analizador.fftSize = Math.min(32768, 4096 * 2 ** Math.ceil(Math.log2(this.paso)));
+    this.fuente.connect(this.analizador);
+    this.buf = new Float32Array(this.analizador.fftSize); this.corto = new Float32Array(4096);
+  },
+  // Un micrófono abierto que solo entrega ceros: primero se vuelve a conectar y luego se pide otra vez.
+  ceros: 0, intentos: 0,
+  async revivir() {
+    this.ceros = 0; if (++this.intentos === 1) return this.conectar();
+    const viejo = this.stream;
+    try {
+      const st = await this.pedirMicro();
+      if (this.stream !== viejo) return st.getTracks().forEach(t => t.stop());
+      viejo.getTracks().forEach(t => { t.onended = null; t.stop(); }); this.usar(st);
+    } catch {}
   },
   cerrarMicro() {
     if (!this.stream) return;
     this.stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
     this.fuente.disconnect();
-    this.stream = this.fuente = this.analizador = null;
+    this.stream = this.fuente = this.analizador = null; this.sesion('playback');
   },
-  leer() {
+  nivel: 0, paso: 1, corto: null,
+  leer(piso) {
     if (!this.analizador) return null;
     this.analizador.getFloatTimeDomainData(this.buf);
-    const hz = detectarTono(this.buf, this.ctx.sampleRate);
+    // Promedia las muestras sobrantes y se queda con las últimas 4096.
+    const b = this.buf, x = this.corto, p = this.paso, ini = b.length - x.length * p; let e = 0;
+    for (let i = 0; i < x.length; i++) { let s = 0; for (let j = 0; j < p; j++) s += b[ini + i * p + j]; x[i] = s / p; e += x[i] * x[i]; }
+    this.nivel = Math.sqrt(e / x.length);
+    if (this.nivel > 0) this.ceros = this.intentos = 0; else if (!this.ceros) this.ceros = performance.now(); else if (performance.now() - this.ceros > 1500 && this.intentos < 2) this.revivir();
+    const hz = detectarTono(x, this.ctx.sampleRate / p, piso);
     // El análisis usa los últimos 47 ms, así que la lectura corresponde a su centro.
     const m = this.seguidor.leer(hz ? aMidi(hz) : null, this.ctx.currentTime - 0.0235);
     this.momento = this.seguidor.t - this.retraso;
@@ -131,4 +204,4 @@ const Audio_ = {
     a.notas.forEach(m => this.nota(m, t, a.d, 0.24, 'guia', null, 0.9));
   },
 };
-Audio_.cargarPiano();
+Audio_.cargarPiano(); Audio_.vigilar();
