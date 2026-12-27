@@ -297,7 +297,7 @@ const pasoActual = (pasos = {}) => PASOS.find(p => !pasos[p.id]?.superado) || PA
 const TIPOS_EJ = [['respiracion', 'Respiración'], ['tono', 'Tono'], ['articulacion', 'Articulación'], ['pecho', 'Voz de pecho'], ['cabeza', 'Voz de cabeza'], ['mixta', 'Voz mixta'], ['rango', 'Rango'], ['agilidad', 'Agilidad'], ['escalas', 'Escalas'], ['oido', 'Percepción auditiva']];
 const MODOS = { mayor: [0, 2, 4, 5, 7, 9, 11], menor: [0, 2, 3, 5, 7, 8, 10], pmayor: [0, 2, 4, 7, 9], pmenor: [0, 3, 5, 7, 10] };
 const gradoEn = (g, modo) => { const e = MODOS[modo]; return 12 * Math.floor(g / e.length) + e[mod(g, e.length)]; };
-// respira: [qué, segundos]. patron: [grado, tiempos]. liso: se desliza entre notas.
+// respira: [qué, segundos]. patron: [grado, tiempos]; «_» es silencio. liso: se desliza entre notas.
 // libre: muy rápido o deslizado para calificar nota por nota; se muestra el trazo y ya.
 const VOCALIZOS = [
   { id: 'cuatro-ocho', cat: 'respiracion', titulo: 'Cuatro y ocho', objetivo: 'Hombros sueltos y una salida de aire pareja.', texto: 'Toma aire en 4 tiempos y suéltalo en 8 con una «s» pareja.', respira: [['Toma', 4], ['Suelta', 8]], veces: 3 },
@@ -309,22 +309,60 @@ const VOCALIZOS = [
   { id: 'nam', cat: 'tono', titulo: 'Ñam que baja', objetivo: 'Un sonido claro y adelante.', texto: 'Exagera un poco la «ñ», como saboreando algo, y conserva ese brillo en la «a».', silabas: 'ñam', patron: '4 3 2 1 0:2', pulso: 0.6, veces: 5 },
   { id: 'mua', cat: 'tono', titulo: 'Mua en arco', objetivo: 'Pasar de la «m» a la vocal sin perder vibración.', texto: 'Abre la boca hacia abajo y deja la lengua quieta.', silabas: 'mua', patron: '0 2 4 2 0:2', pulso: 0.6, veces: 5 },
   { id: 'nota-larga', cat: 'tono', titulo: 'Nota larga', objetivo: 'Mantener el mismo color de principio a fin.', texto: 'Una sola «o» por nota. Empieza suave y no la empujes al final.', silabas: 'o', patron: '0:4', pulso: 1, veces: 5 },
+  { id: 'mom', cat: 'tono', titulo: 'Mom que ondula', objetivo: 'Labios y vocal con la misma vibración.', texto: 'Cierra en cada «m» sin apretar los labios y abre redondo en la «o».', silabas: 'mom mo', patron: '0 1 2 1 0 1 2 1 0', pulso: 0.45, veces: 5 },
+  { id: 'num', cat: 'tono', titulo: 'Ñum en escala', objetivo: 'Llevar el brillo de la «ñ» a la «u».', texto: 'La boca se mueve poco. Busca el cosquilleo cerca de la nariz.', silabas: 'ñum', patron: '0 1 2 3 4 3 2 1 0', pulso: 0.45, veces: 5 },
+  { id: 'mum', cat: 'tono', titulo: 'Mum con salto', objetivo: 'Saltar a la quinta sin cambiar de color.', texto: 'La nota del salto va igual de suave que las otras.', silabas: 'mum', patron: '0 1 2 1 0 4 2 1 0', pulso: 0.45, veces: 5 },
+  { id: 'mei', cat: 'tono', titulo: 'Mei en zigzag', objetivo: 'Afinar cuando la melodía cambia de dirección.', texto: 'Piensa cada nota antes de cantarla y conserva la sonrisa de la «ei».', silabas: 'mei', patron: '0 2 1 3 2 4 3 1 0', pulso: 0.45, veces: 5 },
+  { id: 'yam', cat: 'tono', titulo: 'Yam ya', objetivo: 'Abrir la vocal sin perder el sonido adelante.', texto: 'Alterna «yam» y «ya». La mandíbula cae suelta, sin empujar.', silabas: 'yam ya', patron: '0 1 2 1 0 2 4 2 0', pulso: 0.45, veces: 5 },
+  { id: 'nam-nom', cat: 'tono', titulo: 'Ñam ñom', objetivo: 'Emparejar una vocal clara y una redonda.', texto: 'Que la «a» y la «o» suenen como la misma voz.', silabas: 'ñam ñom', patron: '0 1 2 1 0 1 2 3 4 3 2 1 0', pulso: 0.42, veces: 5 },
+  { id: 'mim', cat: 'tono', titulo: 'Mim mi', objetivo: 'Un sonido enfocado al bajar y al saltar.', texto: 'La «i» va estrecha, con los dientes separados. Las últimas cinco notas son más largas.', silabas: 'mim mi', patron: '4 3 2 1 0:2 2:2 4:2 2:2 0:2', pulso: 0.4, veces: 5 },
+  { id: 'gli', cat: 'tono', titulo: 'Gli en escala', objetivo: 'Una «i» liviana y con brillo.', texto: 'La «gl» arranca clara y la lengua vuelve rápido a su lugar.', silabas: 'gli', patron: '0 1 2 3 4 3 2 1 0', pulso: 0.45, veces: 5 },
+  { id: 'cachetes', cat: 'tono', titulo: 'Cachetes inflados', objetivo: 'Quitar presión de la garganta.', texto: 'Con «bu», labios casi cerrados y cachetes llenos de aire. Sale poco sonido, y está bien.', silabas: 'bu', patron: '0 1 2 3 4 3 2 1 0', pulso: 0.45, veces: 5 },
+  { id: 'hu-du', cat: 'tono', titulo: 'Hu y du', objetivo: 'Entrar con aire y luego conectar.', texto: 'Un «hu» corto y después grupos de tres con «du». Respira solo si lo necesitas.', silabas: 'hu du du du du du du du du du du du du', patron: '0:0.5 _:1.5 0 1 2 _ 2 3 4 _ 4 3 2 _ 2 1 0', pulso: 0.32, veces: 5 },
+  { id: 'mm-ma', cat: 'tono', titulo: 'De mm a ma', objetivo: 'Conservar la vibración al abrir la boca.', texto: 'Primera subida con la boca cerrada. En la segunda abre a «ma», sin subir el volumen.', silabas: 'mm mm mm mm mm mm ma ma ma ma ma ma ma', patron: '0 2 4 7 4 2 0 2 4 7 4 2 0', pulso: 0.42, veces: 4 },
   { id: 'vocales', cat: 'articulacion', titulo: 'Cinco vocales', objetivo: 'Cambiar de vocal sin que se mueva la nota.', texto: 'Mueve los labios y deja quieta la mandíbula.', silabas: 'ma me mi mo mu', patron: '0 0 0 0 0:2', pulso: 0.6, veces: 5 },
   { id: 'consonantes', cat: 'articulacion', titulo: 'Ta que ti', objetivo: 'Consonantes rápidas y claras, sin golpear la garganta.', texto: 'La punta de la lengua hace el trabajo. El aire no se corta.', silabas: 'ta que ti co tu', patron: '0 1 2 1 0:2', pulso: 0.5, veces: 5 },
   { id: 'bla', cat: 'articulacion', titulo: 'Bla ble bli', objetivo: 'Soltar labios y lengua.', texto: 'Dilo primero hablado. Luego cántalo con la misma claridad.', silabas: 'bla ble bli blo blu blo bla', patron: '0 1 2 3 2 1 0:2', pulso: 0.45, veces: 5 },
+  { id: 'mima', cat: 'articulacion', titulo: 'Mi mamá me mima', objetivo: 'Labios ágiles en una frase completa.', texto: 'Canta «mi mamá me mima mucho más» con cada «m» bien cerrada.', silabas: 'mi ma má me mi ma mu cho más', patron: '0 1 2 3 4 3 2 1 0', pulso: 0.45, veces: 5 },
+  { id: 'muchacho', cat: 'articulacion', titulo: 'Che, muchacho', objetivo: 'Una «ch» precisa que no corte el aire.', texto: 'Canta «che, muchacho, echa leche ya». Dilo antes hablado, despacio.', silabas: 'che mu cha cho e cha le che ya', patron: '0 1 2 3 4 3 2 1 0', pulso: 0.45, veces: 5 },
+  { id: 'pepe', cat: 'articulacion', titulo: 'Pepe pide pan', objetivo: 'Una «p» que suena sin gastar aire.', texto: 'Canta «Pepe Pino pide papa y pan». Los labios explotan suave.', silabas: 'pe pe pi no pi de pa pay pan', patron: '0 1 2 3 4 3 2 1 0', pulso: 0.45, veces: 5 },
+  { id: 'bra', cat: 'articulacion', titulo: 'Bra bre bri', objetivo: 'Dos consonantes juntas mientras la voz salta.', texto: 'La «r» es un solo toque de lengua. Sube sin subir el volumen.', silabas: 'bra bre bri bro bri bre bra', patron: '0 2 4 7 4 2 0', pulso: 0.5, veces: 4 },
+  { id: 'ne-noi', cat: 'articulacion', titulo: 'Ne noi', objetivo: 'Cambiar de vocal a lo largo de una octava.', texto: 'Alterna «ne» y «noi» sin que la mandíbula se ponga dura.', silabas: 'ne noi', patron: '0 1 2 3 4 5 6 7 6 5 4 3 2 1 0', pulso: 0.36, veces: 4 },
+  { id: 'abejorro', cat: 'articulacion', titulo: 'Abejorro', objetivo: 'Consonantes veloces en terceras cruzadas.', texto: 'Es difícil. Con «bi di», muy ligero. Si se enreda, vuelve a «Ne noi».', silabas: 'bi di', patron: '0 2 1 3 2 4 3 5 4 6 5 7 6 8 7:2 9 7 8 6 7 5 6 4 5 3 4 2 3 1 0:2', pulso: 0.2, veces: 3, libre: true },
   { id: 'octava', cat: 'rango', titulo: 'Subir por escalones', objetivo: 'Llegar a la octava sin cargar peso.', texto: 'La nota más alta va igual de suave que la primera. Si aprieta, detente ahí.', silabas: 'gu', patron: '0 2 4 7 4 2 0:2', pulso: 0.5, veces: 4 },
   { id: 'salto', cat: 'rango', titulo: 'Salto de octava', objetivo: 'Cambiar de registro sin quiebre.', texto: 'Piensa la nota alta antes de saltar y no subas el mentón.', silabas: 'ne', patron: '0:2 7 7 4 2 0:2', pulso: 0.55, veces: 4 },
+  { id: 'nei-arriba', cat: 'rango', titulo: 'Nei que insiste', objetivo: 'Repetir la nota alta sin cansarla.', texto: 'Las cuatro notas de arriba van iguales y livianas. Si la última aprieta, detente.', silabas: 'nei', patron: '0 2 4 7 7 7 7 4 2 0', pulso: 0.42, veces: 4 },
+  { id: 'i-alterna', cat: 'rango', titulo: 'I que va y viene', objetivo: 'Volver a la nota alta con la misma facilidad.', texto: 'Con «i», sin estirar el cuello al subir.', silabas: 'i', patron: '0 2 4 7 4 7 4 7 4 2 0', pulso: 0.42, veces: 4 },
+  { id: 'ya-sube', cat: 'rango', titulo: 'Yo hacia arriba', objetivo: 'Subir la escala y quedarte arriba con calma.', texto: 'Con «yo». Deja que la vocal se redondee a medida que subes.', silabas: 'yo', patron: '0 1 2 3 4 5 6 7:2', pulso: 0.45, veces: 4 },
+  { id: 'e-rebota', cat: 'rango', titulo: 'E que rebota', objetivo: 'Pasar un poco más allá de la octava.', texto: 'Con «e», ligero. El rebote sale del aire, no de la garganta.', silabas: 'e', patron: '0 2 4 7 8 7 8 7 8 7:2', pulso: 0.4, veces: 3 },
+  { id: 'ga-salta', cat: 'rango', titulo: 'Ga que salta', objetivo: 'Moverte arriba sin cargar peso.', texto: 'La «g» ayuda a soltar cada nota. Volumen de conversación.', silabas: 'ga', patron: '0 2 4 7 8 7 8 9 8 7 8 7:2', pulso: 0.4, veces: 3 },
+  { id: 'octava-media', cat: 'rango', titulo: 'Octava y media', objetivo: 'Recorrer casi toda tu voz en un solo aire.', texto: 'Con «go». Es el que más rango pide: hazlo ya caliente y para si aprieta.', silabas: 'go', patron: '0 2 4 7 9 11 10 8 6 4 3 1 0:2', pulso: 0.4, veces: 3 },
   { id: 'sirena', cat: 'rango', titulo: 'Sirena', objetivo: 'Recorrer la voz completa sin escalones.', texto: 'Con «u», como una sirena lejana. Muy suave.', silabas: 'u', patron: '0:3 7:3 0', pulso: 0.7, veces: 4, liso: true, libre: true },
   { id: 'nu', cat: 'agilidad', titulo: 'Escala con «nu»', objetivo: 'Pasar por tu zona media con ligereza.', texto: 'Volumen de conversación. Si una nota aprieta, no la cantes.', silabas: 'nu', patron: '0 1 2 3 4 3 2 1 0:2', pulso: 0.42, veces: 7 },
   { id: 'tres', cat: 'agilidad', titulo: 'Vueltas de tres', objetivo: 'Mover la voz rápido y sin tensión.', texto: 'Ligero, casi riendo. Si se emborrona, piensa cada nota por separado.', silabas: 'a', patron: '0 1 2 1 0 1 2 1 0:3', pulso: 0.24, veces: 6, libre: true },
   { id: 'escalera', cat: 'agilidad', titulo: 'Escalera doble', objetivo: 'Precisión cuando la melodía va y vuelve.', texto: 'Marca apenas la primera de cada tres notas.', silabas: 'a', patron: '0 1 2 1 2 3 2 3 4 3 2 1 0:3', pulso: 0.26, veces: 5, libre: true },
   { id: 'arpegio', cat: 'agilidad', titulo: 'Arpegio ligero', objetivo: 'Saltar entre notas del acorde sin arrastrar.', texto: 'Cae en el centro de cada nota, sin deslizar.', silabas: 'la', patron: '0 2 4 2 0 2 4 2 0:2', pulso: 0.4, veces: 5 },
+  { id: 'baja-tres', cat: 'agilidad', titulo: 'Tres que bajan', objetivo: 'Repetir un giro rápido siempre igual.', texto: 'Cinco vueltas de tres notas. Marca apenas la primera de cada una.', silabas: 'a', patron: '2 1 0 2 1 0 2 1 0 2 1 0 2 1 0:2', pulso: 0.24, veces: 5, libre: true },
+  { id: 'crece', cat: 'agilidad', titulo: 'Giro que crece', objetivo: 'Agregar una nota en cada vuelta.', texto: 'Sube una nota más cada vez y vuelve siempre a la primera.', silabas: 'a', patron: '0 1 0 1 2 1 0 1 2 3 2 1 0 1 2 3 4 3 2 1 0:2', pulso: 0.24, veces: 5, libre: true },
+  { id: 'trinos', cat: 'agilidad', titulo: 'Trino pequeño', objetivo: 'Alternar dos notas vecinas con claridad.', texto: 'Empieza tranquilo. Las cuatro notas del centro van al doble de rápido.', silabas: 'a', patron: '0:2 1:2 2:2 1:2 2 3 2 3 2:2 1:2 0:2', pulso: 0.24, veces: 5, libre: true },
+  { id: 'septima', cat: 'agilidad', titulo: 'Arpegio con séptima', objetivo: 'Oír la séptima mayor justo antes de la octava.', texto: 'Cinco vueltas con «a». Practícalo suave hasta que cada nota se distinga.', silabas: 'a', patron: '0 2 4 6 7 6 4 2 0 2 4 6 7 6 4 2 0 2 4 6 7 6 4 2 0 2 4 6 7 6 4 2 0 2 4 6 7 6 4 2 0:2', pulso: 0.2, veces: 3, libre: true },
+  { id: 'corrida-sube', cat: 'agilidad', titulo: 'Corrida hacia arriba', objetivo: 'Subir más de una octava en grupos de tres.', texto: 'Tres pasos adelante y uno atrás. Ligero, sin empujar las últimas.', silabas: 'a', patron: '0 1 2 1 2 3 2 3 4 3 4 5 4 5 6 5 6 7 6 7 8 7:3', pulso: 0.22, veces: 3, libre: true },
+  { id: 'corrida-baja', cat: 'agilidad', titulo: 'Corrida hacia abajo', objetivo: 'Bajar con cada nota en su sitio.', texto: 'No la dejes resbalar: la primera de cada tres manda.', silabas: 'a', patron: '9 8 7 8 7 6 7 6 5 6 5 4 5 4 3 4 3 2 3 2 1 0:3', pulso: 0.22, veces: 3, libre: true },
+  { id: 'galope', cat: 'agilidad', titulo: 'Galope hacia abajo', objetivo: 'Un ritmo de larga y dos cortas.', texto: 'Apóyate en la nota larga y deja caer las dos cortas.', silabas: 'a', patron: '9:2 8 7 8:2 7 6 7:2 6 5 6:2 5 4 5:2 4 3 4:2 3 2 3:2 2 1 0:3', pulso: 0.18, veces: 3, libre: true },
   { id: 'mayor-sube', cat: 'escalas', titulo: 'Mayor hacia arriba', objetivo: 'Fijar la escala mayor en el oído.', texto: 'Cuida la séptima nota: suele quedar baja.', silabas: 'na', patron: '0 1 2 3 4 5 6 7:2', pulso: 0.5, veces: 3 },
   { id: 'mayor-baja', cat: 'escalas', titulo: 'Mayor hacia abajo', objetivo: 'Bajar sin que se caiga la afinación.', texto: 'Al bajar, piensa que cada paso es más chico de lo que parece.', silabas: 'na', patron: '7 6 5 4 3 2 1 0:2', pulso: 0.5, veces: 3 },
   { id: 'menor-sube', cat: 'escalas', titulo: 'Menor hacia arriba', objetivo: 'Reconocer el color menor.', texto: 'La tercera nota es la que cambia el ánimo: escúchala bien.', silabas: 'na', patron: '0 1 2 3 4 5 6 7:2', pulso: 0.5, veces: 3, modo: 'menor' },
   { id: 'menor-baja', cat: 'escalas', titulo: 'Menor hacia abajo', objetivo: 'Afinar la sexta y la tercera menores.', texto: 'Canta suave y deja que cada nota suene completa.', silabas: 'na', patron: '7 6 5 4 3 2 1 0:2', pulso: 0.5, veces: 3, modo: 'menor' },
   { id: 'pent-mayor', cat: 'escalas', titulo: 'Pentatónica mayor', objetivo: 'La base de muchos adornos en pop y góspel.', texto: 'Cinco notas, sube y baja sin prisa.', silabas: 'na', patron: '0 1 2 3 4 5 4 3 2 1 0:2', pulso: 0.48, veces: 3, modo: 'pmayor' },
   { id: 'pent-menor', cat: 'escalas', titulo: 'Pentatónica menor', objetivo: 'La base de muchos adornos en rock y blues.', texto: 'Cinco notas, sube y baja sin prisa.', silabas: 'na', patron: '0 1 2 3 4 5 4 3 2 1 0:2', pulso: 0.48, veces: 3, modo: 'pmenor' },
+  { id: 'pmayor-sube', cat: 'escalas', titulo: 'Pentatónica mayor, sube', objetivo: 'Reconocer los dos saltos de la escala.', texto: 'Los saltos están después de la tercera y de la quinta nota.', silabas: 'na', patron: '0 1 2 3 4 5:2', pulso: 0.5, veces: 3, modo: 'pmayor' },
+  { id: 'pmenor-sube', cat: 'escalas', titulo: 'Pentatónica menor, sube', objetivo: 'Afinar el salto con que empieza.', texto: 'El primer salto es una tercera menor: escúchalo antes de cantarlo.', silabas: 'na', patron: '0 1 2 3 4 5:2', pulso: 0.5, veces: 3, modo: 'pmenor' },
+  { id: 'pmayor-baja', cat: 'escalas', titulo: 'Pentatónica mayor, baja', objetivo: 'Bajar por saltos sin quedarte corto.', texto: 'Piensa la nota siguiente antes de soltar la anterior.', silabas: 'na', patron: '5 4 3 2 1 0:2', pulso: 0.5, veces: 3, modo: 'pmayor' },
+  { id: 'pmenor-baja', cat: 'escalas', titulo: 'Pentatónica menor, baja', objetivo: 'Un giro muy usado en rock y blues.', texto: 'Termina con calma en la última nota, sin dejarla caer.', silabas: 'na', patron: '5 4 3 2 1 0:2', pulso: 0.5, veces: 3, modo: 'pmenor' },
+  { id: 'mayor-ancla', cat: 'escalas', titulo: 'Mayor con ancla abajo', objetivo: 'Medir cada distancia desde la primera nota.', texto: 'Vuelves siempre a la misma nota. Que suene idéntica cada vez.', silabas: 'na', patron: '0 1 0 2 0 3 0 4 0 5 0 6 0 7:2', pulso: 0.42, veces: 3 },
+  { id: 'menor-ancla', cat: 'escalas', titulo: 'Menor con ancla abajo', objetivo: 'Medir las distancias de la escala menor.', texto: 'La nota de abajo no se mueve; la de arriba sube de a una.', silabas: 'na', patron: '0 1 0 2 0 3 0 4 0 5 0 6 0 7:2', pulso: 0.42, veces: 3, modo: 'menor' },
+  { id: 'mayor-techo', cat: 'escalas', titulo: 'Mayor con ancla arriba', objetivo: 'Volver a la nota alta sin empujar.', texto: 'La nota de arriba va suave cada vez. Si cansa, descansa.', silabas: 'na', patron: '7 6 7 5 7 4 7 3 7 2 7 1 7 0:2', pulso: 0.42, veces: 3 },
+  { id: 'menor-techo', cat: 'escalas', titulo: 'Menor con ancla arriba', objetivo: 'Oír la escala menor desde la octava.', texto: 'Suelta la nota alta y busca la siguiente con calma.', silabas: 'na', patron: '7 6 7 5 7 4 7 3 7 2 7 1 7 0:2', pulso: 0.42, veces: 3, modo: 'menor' },
   // Registros. "zona" ubica el ejercicio respecto a la zona de cambio de cada persona.
   { id: 'hey', cat: 'pecho', zona: 'pecho', titulo: 'Llamar a alguien', objetivo: 'Partir de tu voz hablada, sin fabricar un sonido.', texto: 'Di «ey» como si llamaras a alguien cerca. Luego canta igual, sin empujar.', revisa: '¿Sonó como cuando hablas con ganas?', silabas: 'ey', patron: '0 0 0 0:2', pulso: 0.7, veces: 4 },
   { id: 'da', cat: 'pecho', zona: 'pecho', titulo: 'Tres notas firmes', objetivo: 'Un sonido lleno a volumen normal.', texto: 'Con «da», cada nota empieza clara y sin golpe en la garganta.', revisa: 'Pon la mano en el pecho: ¿sentiste vibrar?', silabas: 'da', patron: '0 1 2 1 0:2', pulso: 0.55, veces: 5 },
@@ -388,7 +426,7 @@ function crearVocalizo(id, rango, rnd = Math.random) {
     for (let i = 0; i < v.veces; i++) v.respira.forEach(([que, d]) => { tramos.push({ que, t, d }); t += d; });
     return { ...v, tramos, segunda: [], principal: [], acordes: [], dur: t };
   }
-  const pat = m(v.patron), gs = pat.map(([g]) => gradoEn(g, v.modo || 'mayor')), alto = Math.max(...gs), sil = v.silabas.split(' ');
+  const pat = m(v.patron), gs = pat.map(([g]) => gradoEn(g, v.modo || 'mayor')), alto = Math.max(...gs.filter(g => g === g)), sil = v.silabas.split(' ');
   const z = (v.zona ? [ventana(v.zona, rango)] : [zona(rango), rango]).find(r => r.high - r.low >= alto);
   if (!z) return null;
   const tope = z.high - alto, cima = Math.min(tope, z.low + Math.ceil(v.veces / 2)), segunda = [], acordes = [];
@@ -398,15 +436,31 @@ function crearVocalizo(id, rango, rnd = Math.random) {
     // Pecho: baja hacia los graves. Cabeza y mixta: parten del centro de su zona.
     const ton = v.zona === 'pecho' ? Math.max(z.low, tope - 2 - vaiven) : v.zona ? Math.min(tope, z.low + Math.floor((tope - z.low) / 3) + vaiven) : Math.min(cima, z.low + Math.min(i, v.veces - 1 - i) + (v.veces > 4 ? 0 : Math.max(0, Math.floor((tope - z.low) / 3))));
     acordes.push({ m: ton, t, menor: /menor$/.test(v.modo || '') }); t += 1.4;
-    pat.forEach(([, d], k) => {
-      const n = { m: ton + gs[k], t, d: d * v.pulso, silaba: sil[k % sil.length] };
-      if (v.liso && k + 1 < pat.length) n.hasta = ton + gs[k + 1];
+    let k = 0;
+    pat.forEach(([, d], j) => {
+      if (gs[j] !== gs[j]) { t += d * v.pulso; return; }
+      const n = { m: ton + gs[j], t, d: d * v.pulso, silaba: sil[k++ % sil.length] };
+      if (v.liso && j + 1 < pat.length) n.hasta = ton + gs[j + 1];
       segunda.push(n); t += n.d;
     });
     t += 1.2;
   }
   return { ...v, segunda, principal: [], acordes, dur: t, tol: 45 };
 }
+// La muestra de antes: una sola vuelta. En percepción usa otro acorde, para no dar la respuesta.
+function crearMuestra(id, e, rango) {
+  if (e.tramos) {
+    const f = e.tramos.findIndex((x, i) => i && x.que === 'Toma'), tramos = f < 0 ? e.tramos : e.tramos.slice(0, f), u = tramos[tramos.length - 1];
+    return { ...e, tramos, dur: u.t + u.d };
+  }
+  if (e.oido) {
+    const o = crearVocalizo(id, rango), a = o.acordes[0], r = o.segunda.filter(n => n.ronda === 0);
+    const segunda = r.map((n, i) => ({ ...n, t: 2.6 + i * 0.9, d: 0.86 }));
+    return { ...o, acordes: [a], segunda, dur: 2.6 + r.length * 0.9 };
+  }
+  const fin = e.acordes[1]?.t ?? Infinity, segunda = e.segunda.filter(n => n.t < fin), u = segunda[segunda.length - 1];
+  return { ...e, acordes: [e.acordes[0]], segunda, dur: u.t + u.d };
+}
 const CALENTAMIENTO = ['cuatro-ocho', 'boca', 'trino', 'nu'];
 
-if (typeof module !== 'undefined') module.exports = { NOMBRES, aHz, aMidi, nombreNota, grado, zona, NIVELES, PASOS, PIEZAS, PROGRESIONES, TRES_SUELTAS, TRES_MELODIAS, BAJAS, ALTAS, crearEjercicio, evaluar, registrar, pasoActual, crearVocalizo, cambioDe, cabezaDe, ventana, ACORDES, VOCALIZOS, CALENTAMIENTO, TIPOS_EJ, suavizar, mediana, RANGO_MINIMO };
+if (typeof module !== 'undefined') module.exports = { NOMBRES, aHz, aMidi, nombreNota, grado, zona, NIVELES, PASOS, PIEZAS, PROGRESIONES, TRES_SUELTAS, TRES_MELODIAS, BAJAS, ALTAS, crearEjercicio, evaluar, registrar, pasoActual, crearVocalizo, crearMuestra, cambioDe, cabezaDe, ventana, ACORDES, VOCALIZOS, CALENTAMIENTO, TIPOS_EJ, suavizar, mediana, RANGO_MINIMO };

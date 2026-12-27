@@ -31,7 +31,7 @@ function abrirFicha(id) {
   const it = S.item, cabe = id === 'calentar' || S.ej, aire = S.ej?.tramos;
   $('fi-c').textContent = it.tipo || 'Calentamiento'; $('fi-t').textContent = it.titulo; $('fi-o').textContent = it.objetivo; $('fi-x').textContent = it.texto;
   $('fi-m').replaceChildren(mini(formaDe(id), 200, 74));
-  $('fi-oir').disabled = !cabe || !!aire || id === 'calentar'; $('fi-ot').textContent = S.ej?.oido ? 'Escuchar un acorde' : 'Escuchar';
+  $('fi-oir').disabled = !cabe || id === 'calentar'; $('fi-ot').textContent = 'Escuchar';
   $('fi-aud').hidden = !!aire || !!S.ej?.oido || id === 'calentar' || pasoDe(id)?.nivel === 1;
   const h = yo().pasos?.[id]?.hist || [], cuenta = id !== 'calentar' && !aire && !S.ej?.libre;
   $('fi-hist').hidden = !cuenta;
@@ -60,19 +60,77 @@ function acento(e, n) {
   const fin = e.acordes[e.acordes.indexOf(a) + 1]?.t ?? Infinity, alto = Math.max(...e.segunda.filter(x => x.t > a.t && x.t < fin).map(x => x.m));
   return n.m === alto ? 0.95 : 0.72;
 }
+// ---------- Muestra cantada ----------
+// Junta las voces que hacen falta y ajusta los tiempos a la grabación elegida.
+async function prepararMuestra(id, ej) {
+  const d = { ...crearMuestra(id, ej, yo()) };
+  if (d.tramos) return d;
+  if (d.oido) {
+    // Todas las notas en la misma octava.
+    for (const oct of [0, 12, -12]) {
+      const vs = await Promise.all(d.segunda.map(n => Audio_.traerVoz('na', n.m, [oct])));
+      if (vs.every(Boolean)) { d.voces = vs; d.oct = oct; break; }
+    }
+    return d;
+  }
+  const v = d.voz = await Audio_.traerVoz(id, d.acordes[0].m), t1 = d.segunda[0].t;
+  if (v) { d.oct = v.oct; d.segunda = d.segunda.map(n => ({ ...n, t: t1 + (n.t - t1) / v.ritmo, d: n.d / v.ritmo })); d.dur = t1 + (d.dur - t1) / v.ritmo; }
+  return d;
+}
+function sonarMuestra(d, t0) {
+  if (d.tramos) return d.tramos.forEach(x => { if (/Toma|Suelta|Ss/.test(x.que)) Audio_.aire(x.que, t0 + x.t, x.d); });
+  if (d.oido) Audio_.acordeOido(d.acordes[0], t0); else Audio_.acorde(d.acordes[0].m, t0, 1.1, 0.14, d.acordes[0].menor);
+  if (d.voz) return Audio_.cantar(d.voz, t0 + d.segunda[0].t);
+  d.segunda.forEach((n, i) => d.voces ? Audio_.cantar(d.voces[i], t0 + n.t, n.d) : Audio_.nota(n.m, t0 + n.t, n.hasta != null ? n.d : n.d * 0.97, 0.32, 'guia', n.hasta, acento(d, n)));
+}
+const otraOctava = d => d.oct ? ` (la voz suena una octava más ${d.oct > 0 ? 'arriba' : 'abajo'})` : '';
+// Tu línea en segundas y terceras voces, cantada. Solo si toda cabe en la voz grabada, a la altura
+// exacta y sin notas más largas que la grabación; si no, la toca el piano.
+async function vocesDe(notas) {
+  if (notas.some(n => n.d > 3)) return null;
+  const v = await Promise.all(notas.map(n => Audio_.traerVoz('na', n.m, [0]))); return v.every(Boolean) ? v : null;
+}
+// Antes de cada ejercicio: se oye y se ve una vuelta completa. Termina sola o al tocar «Saltar».
+async function demostrar(c, sigue) {
+  const d = await prepararMuestra(S.item.id === 'calentar' ? S.ej.id : S.item.id, S.ej); if (!sigue()) return;
+  const A = Audio_; A.nuevoBus(); A.separar = false;
+  const t0 = A.ahora + 0.3, notas = d.tramos ? [] : d.segunda.map(n => ({ ...n, tipo: 'tu', canta: true })), ms = notas.flatMap(n => [n.m, n.hasta ?? n.m]), lo = Math.min(...ms) - 5, hi = Math.max(...ms) + 5, linea = [];
+  sonarMuestra(d, t0); $('pl-sal').hidden = false; c.muestra = d;
+  await new Promise(listo => {
+    $('pl-sal').onclick = listo;
+    const paso = () => {
+      if (!sigue()) return listo();
+      c.raf = requestAnimationFrame(paso);
+      if (A.ctx.state !== 'running') return;
+      const s = A.ahora - t0 - A.salida; $('pl-b').style.width = Math.max(0, Math.min(100, s / d.dur * 100)) + '%';
+      diE(`Así se hace${otraOctava(d)}`);
+      if (d.tramos) circulo($('pl-cv'), d, Math.max(0, Math.min(d.dur - 0.01, s)));
+      else {
+        const n = notas.find(n => s >= n.t && s < n.t + n.d); linea.push({ t: s, m: n ? n.hasta != null ? n.m + (n.hasta - n.m) * (s - n.t) / n.d : n.m : null, c: ROSA });
+        pista($('pl-cv'), { notas, lo, hi, arriba: d.oct ? 110 : 70, t: Math.max(0, s), cuadros: linea.slice(-600) });
+      }
+      if (s > d.dur + 0.4) listo();
+    };
+    paso();
+  });
+  cancelAnimationFrame(c.raf); $('pl-sal').hidden = true; if (sigue()) { A.callar(); $('pl-b').style.width = 0; }
+}
 let sonando = 0;
 $('fi-oir').onclick = async () => {
   if (!sonando) try { await Audio_.listo(); } catch (e) { aviso('fi-aviso', mensajeMicro(e)); return; }
   if (!$('d-ficha').open) return;
   if (sonando) { sonando = 0; Audio_.callar(); $('fi-ot').textContent = 'Escuchar'; return; }
-  const e = S.ej, mia = ++S.toque || (S.toque = 1), t0 = Audio_.ahora + 0.15, lim = e.acordes?.[1]?.t ?? e.dur;
-  sonando = mia; Audio_.nuevoBus(); Audio_.separar = e.principal.length > 0; $('fi-ot').textContent = 'Detener';
-  if (e.oido) { Audio_.acordeOido(e.acordes[0], t0); setTimeout(() => { if (sonando === mia) { sonando = 0; $('fi-ot').textContent = 'Escuchar un acorde'; } }, 2500); return; }
-  if (e.acordes?.length) Audio_.acorde(e.acordes[0].m, t0, 1.1, 0.14, e.acordes[0].menor);
-  e.principal.forEach(n => Audio_.nota(n.m, t0 + n.t, n.d * 0.97, 0.26));
-  e.otra?.forEach(n => Audio_.nota(n.m, t0 + n.t, n.d * 0.97, 0.22, 'otra'));
-  e.segunda.filter(n => n.t < lim).forEach(n => Audio_.nota(n.m, t0 + n.t, n.hasta != null ? n.d : n.d * 0.97, 0.32, 'guia', n.hasta, acento(e, n)));
-  setTimeout(() => { if (sonando === mia) { sonando = 0; $('fi-ot').textContent = 'Escuchar'; } }, lim * 1000 + 300);
+  const e = S.ej, mia = S.toque = (S.toque || 0) + 1; sonando = mia; $('fi-ot').textContent = 'Detener';
+  const d = e.nivel ? { dur: e.dur, vs: await vocesDe(e.segunda) } : await prepararMuestra(S.item.id, e);
+  if (sonando !== mia) return;
+  const t0 = Audio_.ahora + 0.15;
+  Audio_.nuevoBus(); Audio_.separar = e.principal.length > 0;
+  if (e.nivel) {
+    e.principal.forEach(n => Audio_.nota(n.m, t0 + n.t, n.d * 0.97, 0.26));
+    e.otra?.forEach(n => Audio_.nota(n.m, t0 + n.t, n.d * 0.97, 0.22, 'otra'));
+    e.segunda.forEach((n, i) => d.vs ? Audio_.cantar(d.vs[i], t0 + n.t, n.d * 0.97) : Audio_.nota(n.m, t0 + n.t, n.d * 0.97, 0.32, 'guia', null, acento(e, n)));
+  } else sonarMuestra(d, t0);
+  setTimeout(() => { if (sonando === mia) { sonando = 0; $('fi-ot').textContent = 'Escuchar'; } }, d.dur * 1000 + 400);
 };
 const callarFicha = () => { if (sonando) { sonando = 0; Audio_.callar(); $('fi-ot').textContent = 'Escuchar'; } };
 $('d-ficha').addEventListener('close', () => { callarFicha(); S.luego = null; pintar(); });
@@ -84,7 +142,7 @@ $('fi-ir').onclick = () => {
   S.cola = S.item.id === 'calentar' ? [...CALENTAMIENTO] : [];
   S.deCal = S.cola.length > 0; S.hechos = 0;
   if (S.deCal) S.ej = crear(S.cola.shift(), yo());
-  $('d-play').showModal(); hoja(); empezar();
+  S.visto = false; $('d-play').showModal(); hoja(); empezar();
 };
 function hoja(titulo, texto, botones = []) {
   const h = $('pl-hoja'); h.hidden = !titulo; h.replaceChildren();
@@ -113,6 +171,7 @@ const pideMicro = () => !S.ej.tramos && !S.deCal;
 async function empezar() {
   parar(); hoja(); S.res = null; S.cuadros = []; diE('');
   if (S.ej.oido) S.ej = crear(S.item.id, yo());
+  $('pl-sal').hidden = true;
   lienzo($('pl-cv')); $('pl-b').style.width = 0;
   const c = S.corre = { raf: 0, ini: null }, sigue = () => S.corre === c;
   try {
@@ -127,6 +186,9 @@ async function empezar() {
       }
     }
     diE(Audio_.teclas ? '' : 'Trayendo el piano…'); await Audio_.listo(); diE('');
+    // En segundas voces la muestra ya va dentro de cada ejercicio: «Escucha tu línea».
+    if (S.ej.nivel) c.vs = S.ej.sinMuestra ? null : await vocesDe(S.ej.corta ? [{ ...S.ej.segunda[0], d: 1.8 }] : S.ej.segunda);
+    else if (!S.visto) { if (!sigue()) return; await demostrar(c, sigue); if (sigue()) S.visto = c.vio = true; }
   } catch (e) { if (sigue()) { S.corre = null; diE(''); hoja(e.name === 'AudioTrabado' ? 'Sin sonido' : 'Sin micrófono', mensajeMicro(e), [['Probar otra vez', empezar, true], ['Salir', salir]]); } return; }
   if (!sigue()) return;
   try { navigator.wakeLock?.request('screen').then(w => { if (sigue()) pantalla = w; else w.release(); }, () => {}); } catch {}
@@ -143,7 +205,7 @@ function correr(c) {
     const corta = e.corta, espera = corta ? 0 : e.segunda[0].t, ultima = e.segunda[e.segunda.length - 1];
     if (e.acorde != null) { A.acorde(e.acorde, t0, 1.3, 0.14, e.menor); t = 1.7; }
     const tm = t, muestra = e.sinMuestra ? [] : corta ? [{ ...e.segunda[0], t: 0, d: 1.8 }] : e.segunda.map(n => ({ ...n, t: n.t - espera }));
-    muestra.forEach(n => { A.nota(n.m, t0 + tm + n.t, n.d * 0.97, 0.3, 'guia'); notas.push({ ...n, t: tm + n.t, tipo: 'oye' }); });
+    muestra.forEach((n, i) => { if (c.vs) A.cantar(c.vs[i], t0 + tm + n.t, n.d * 0.97); else A.nota(n.m, t0 + tm + n.t, n.d * 0.97, 0.3, 'guia'); notas.push({ ...n, t: tm + n.t, tipo: 'oye' }); });
     t += (e.sinMuestra ? 0 : corta ? 2 : ultima.t + ultima.d - espera) + 0.3;
     const cl = e.nivel === 1 ? 2 : 4;
     for (let i = 0; i < cl; i++) A.nota(88, t0 + t + i * 0.6, 0.05, 0.12, 'clic');
@@ -158,12 +220,12 @@ function correr(c) {
     e.acordes.forEach(a => A.acordeOido(a, t0 + tc + a.t));
     e.clics.forEach(q => A.nota(88, t0 + tc + q, 0.05, 0.12, 'clic'));
     e.respuestas.forEach(n => { A.nota(n.m, t0 + tc + n.t, n.d, 0.26, 'guia'); notas.push({ ...n, t: tc + n.t, tipo: 'oye', oculta: true }); });
-    dice = () => 'Prepárate';
+    dice = () => c.vio ? 'Ahora tú' : 'Prepárate';
   } else {
     tc = 0.6;
     e.acordes.forEach(a => A.acorde(a.m, t0 + tc + a.t, 1.1, 0.14, a.menor));
     e.segunda.forEach(n => A.nota(n.m, t0 + tc + n.t, n.hasta != null ? n.d : n.d * 0.97, 0.32, 'guia', n.hasta, acento(e, n)));
-    dice = () => 'Prepárate';
+    dice = () => c.vio ? 'Ahora tú' : 'Prepárate';
   }
   if (!e.tramos) {
     e.principal.forEach(n => notas.push({ ...n, t: tc + n.t, tipo: 'principal' }));
@@ -204,7 +266,7 @@ function correr(c) {
 function terminar() {
   const p = yo(), id = S.item.id;
   if (S.deCal) {
-    if (S.cola.length) { S.ej = crear(S.cola.shift(), p); return empezar(); }
+    if (S.cola.length) { S.ej = crear(S.cola.shift(), p); S.visto = false; return empezar(); }
     p.calento = Date.now(); p.molestia = null; guardar(); diE('');
     // Vuelve al ejercicio que la persona iba a hacer, si venía de uno.
     const sig = S.luego && itemDe(S.luego); S.luego = null;

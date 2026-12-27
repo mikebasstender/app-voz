@@ -1,5 +1,5 @@
 // Pruebas en Chrome con un cantante simulado.
-// Uso: node pruebas/navegador.js <ejercicios|voces|canciones|pantallas|rango|congelado> <carpeta de capturas>
+// Uso: node pruebas/navegador.js <ejercicios|voces|canciones|pantallas|rango|congelado|muestra> <carpeta de capturas>
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..'), [, , cual, out] = process.argv;
 const perfil = { perfiles: [{ id: 'a1', nombre: 'Prueba', low: 48, high: 69, pasos: { '1.1': { hist: [1, 1, 0, 1, 1], superado: true } }, dias: {}, calento: Date.now() }], activo: 'a1', notas: 'do' };
@@ -59,6 +59,35 @@ const pruebas = {
     await p.ir('perfil').catch(async () => { await p.click('a.yo'); }); await p.click('#v-perfil [data-calibrar]'); await p.click('#cl-ir'); await p.waitForFunction(() => !calibrando, null, { timeout: 12000 }); console.log(await p.txt('#cl-e')); await p.cabe('calibrar'); await p.foto('calibrar');
     await p.keyboard.press('Escape'); await p.waitForTimeout(150); const despues = await practica(); console.log('la voz se dibujaba', antes, 'ms tarde; ahora', despues, 'ms'); if (Math.abs(despues) > 35) errores.push('sigue a destiempo');
     await p.evaluate(() => { window.fuga = false; clearInterval(iv); }); await p.ir('perfil'); await p.click('#v-perfil [data-calibrar]'); await p.click('#cl-ir'); await p.waitForFunction(() => !calibrando, null, { timeout: 12000 }); console.log('en silencio:', await p.txt('#cl-e')); await p.click('[data-ms="10"]'); console.log('a mano:', await p.txt('#cl-v'));
+  },
+  // La muestra cantada: escucha lo que suena y lo compara, nota por nota, con lo que se ve.
+  async muestra() {
+    const malo = (c, m) => { if (!c) errores.push(m); };
+    const oye = (p, seg = 1) => p.evaluate(async () => {
+      const hasta = f => new Promise(r => { const v = () => f() ? r() : setTimeout(v, 5); v(); }); await hasta(() => S.corre?.muestra);
+      const d = S.corre.muestra, A = Audio_, an = A.ctx.createAnalyser(), b = new Float32Array(4096); an.fftSize = 4096; A.bus.g.connect(an);
+      // El primer sonido es el acorde o el aire; las notas se leen con el mismo detector del afinador.
+      const t0 = A.ahora, dur = d.dur, q = [];
+      await hasta(() => { an.getFloatTimeDomainData(b); const hz = detectarTono(b, A.ctx.sampleRate); let e = 0; for (const x of b) e += x * x; q.push({ t: A.ahora - t0 - 0.3 - 0.045, m: hz && aMidi(hz), e: Math.sqrt(e / 4096) }); return A.ahora - t0 > dur + 0.4 || S.corre?.canta0; });
+      const oct = d.oct || 0, difs = d.segunda.filter(n => n.hasta == null).map(n => { const v = q.filter(x => x.m && x.t > n.t + n.d * 0.35 && x.t < n.t + n.d * 0.9).map(x => x.m - n.m - oct); return v.length ? Math.round(mediana(v) * 100) : null; });
+      return { voz: !!(d.voz || d.voces), oct, ton: d.acordes?.[0]?.m, estado: document.getElementById('pl-e').textContent, sil: d.segunda.map(n => n.silaba).join(' '), difs, fuerza: +Math.max(...q.map(x => x.e)).toFixed(3) };
+    });
+    await Promise.all([[390, 844, 'light', 48, 69, ['mima', 'trinos', 'boca', 'sirena', 'triada-mayor', 'soplos']], [1280, 800, 'dark', 41, 62, ['nam', 'mayor-ancla', 'solo-tercera']], [390, 844, 'light', 60, 79, ['mm-ma', 'galope', 'hu-du']]].map(async ([w, h, esquema, low, high, ids]) => {
+      const p = await abrir(w, h, { esquema, datos: { ...perfil, perfiles: [{ ...perfil.perfiles[0], low, high }] } });
+      for (const id of ids) {
+        await p.evaluate(id => abrirFicha(id), id); await p.click('#fi-ir'); const o = oye(p); await p.waitForFunction(() => S.corre?.muestra); await p.waitForTimeout(3200); if (id === ids[0]) await p.cabe('muestra'); await p.foto(`muestra-${id}`); const r = await o;
+        console.log(low, id, JSON.stringify(r)); malo(r.fuerza > 0.02, 'muda ' + id); malo(!r.ton || r.voz, 'sin voz ' + id); malo(r.difs.filter(x => x == null || Math.abs(x) > 40).length <= r.difs.length * 0.2, 'desafinada ' + id);
+        await p.waitForFunction(() => S.corre?.canta0 || S.corre?.ini != null, null, { timeout: 5000 }); malo(await p.locator('#pl-sal').isHidden(), 'saltar sigue');
+        await p.click('#pl-p'); await p.click('#pl-hoja button:has-text("Terminar")'); await p.waitForTimeout(200); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+      }
+      if (w > 1000) return;
+      // Saltar, y repetir sin volver a oírla; escuchar y detener desde la ficha.
+      await p.evaluate(() => abrirFicha('mum')); await p.click('#fi-oir'); await p.waitForTimeout(600); console.log('ficha:', await p.txt('#fi-ot'), await p.evaluate(() => Audio_.bus?.nodos.length)); await p.click('#fi-oir'); malo(await p.txt('#fi-ot') === 'Escuchar', 'no se detiene');
+      await p.click('#fi-ir'); await p.click('#pl-sal'); await p.waitForFunction(() => S.corre?.canta0, null, { timeout: 2000 }); console.log('tras saltar:', await p.txt('#pl-e')); await p.evaluate(() => { parar(); empezar(); }); await p.waitForTimeout(500); malo(await p.evaluate(() => !S.corre.muestra), 'repite la muestra');
+      await p.click('#pl-p'); await p.click('#pl-hoja button:has-text("Terminar")');
+    }));
+    // Sin la grabación suena el piano, y la práctica sigue.
+    const p = await abrir(390, 844); await p.evaluate(() => { const f = fetch; window.fetch = (u, ...a) => /audio\/voz/.test(u) ? Promise.reject(new Error('sin red')) : f(u, ...a); }); await p.evaluate(() => abrirFicha('nam')); await p.click('#fi-ir'); const r = await oye(p); console.log('sin voz:', JSON.stringify(r)); malo(!r.voz && r.fuerza > 0.02, 'sin reserva');
   },
   // Graba lo que suena y mide ataque, afinación y volumen.
   async piano() {
