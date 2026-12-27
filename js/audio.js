@@ -164,14 +164,14 @@ const Audio_ = {
       const v = 2 * (1 - Math.exp(-2.4 * vol)) * (0.45 + 0.55 * f0) * (0.12 / media) ** 0.6;
       g.gain.setValueAtTime(v, a); g.gain.setValueAtTime(v, a + trozo); g.gain.setTargetAtTime(0, a + trozo, 0.07);
       s.connect(f); f.connect(g);
-      if (this.separar && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = tipo === 'voz' ? -0.35 : 0.35; g.connect(p); p.connect(bus.g); } else g.connect(bus.g);
+      if (this.separar && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = { voz: -0.35, otra: -0.05 }[tipo] ?? 0.35; g.connect(p); p.connect(bus.g); } else g.connect(bus.g);
       s.start(a, ini); s.stop(a + trozo + 0.5); bus.nodos.push(s);
     }
   },
-  // tipo: 'voz' (principal), 'guia' (tu línea), 'clic' y 'prueba' (tono para comprobar audífonos).
+  // tipo: 'voz' (principal), 'otra' (tercera línea), 'guia' (tu línea), 'clic' y 'prueba' (tono para comprobar audífonos).
   // En notas deslizadas el piano toca la salida y la llegada, y la persona une.
   nota(m, t, d, vol = 0.3, tipo = 'voz', hasta = null, fuerza = 0.8) {
-    if (this.teclas && (tipo === 'voz' || tipo === 'guia')) return this.piano(m, t, d, vol, tipo, fuerza);
+    if (this.teclas && (tipo === 'voz' || tipo === 'otra' || tipo === 'guia')) return this.piano(m, t, d, vol, tipo, fuerza);
     const { ctx, bus } = this, g = ctx.createGain(), f = ctx.createBiquadFilter();
     const hz = aHz(m);
     f.type = 'lowpass'; f.Q.value = 0.6;

@@ -37,7 +37,7 @@ label{display:block;font-weight:600;margin:22px 0 6px}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
 .tipo{font-weight:600;font-size:14px}
 .mini{width:100%;height:auto;stroke:currentColor;stroke-width:4;stroke-linecap:round;fill:none;display:block}
-.mini .pri{stroke:#ff8fab}.mini.fina{stroke-width:2.5}
+.mini .pri{stroke:#ff8fab}.mini .otra{stroke:#ffd23f}.mini.fina{stroke-width:2.5}
 
 .mazo{position:relative;width:min(100%,430px);height:430px;margin:26px auto 24px}
 .carta{position:absolute;inset:112px 0 0;transform:translateY(calc(var(--i)*-35px)) scale(calc(1 - var(--i)*.055));transform-origin:top;border-radius:26px;padding:8px 22px;text-align:left;background:var(--bg);border:1.5px solid var(--linea);color:var(--suave)}
@@ -46,8 +46,9 @@ button.carta{padding:20px 22px;background:linear-gradient(118deg,var(--rosa) 0 5
 .carta b{font-size:28px}
 
 .sigue{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);align-items:center;gap:4px 20px;width:100%;border:0;border-radius:26px;padding:22px 24px;text-align:left;background:linear-gradient(118deg,var(--rosa) 0 62%,var(--amarillo) 62.200%);color:#101014;margin-top:18px}
-.sigue b{font:700 24px/1.15 Gabarito,sans-serif}.sigue .dibujo{grid-area:1/2/3/3}
+.sigue b{font:700 24px/1.15 Gabarito,sans-serif}.sigue .dibujo{grid-area:1/2/3/3}.sigue .mini .otra{stroke:#fff}
 .yo{display:none}
+.parte{font-size:30px;margin-top:52px}
 
 .rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 14px}
 .tarjeta{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:3px;border-radius:18px;line-height:1.3}
