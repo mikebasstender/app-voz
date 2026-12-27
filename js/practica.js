@@ -6,7 +6,7 @@ const CAL = { id: 'calentar', cat: 'calentar', titulo: 'Calentamiento completo',
 function itemDe(id) {
   if (id === 'calentar') return CAL;
   const p = pasoDe(id);
-  if (p) return { id, cat: 'nivel', tipo: `Segundas voces, nivel ${p.nivel}`, titulo: p.titulo, objetivo: p.teoria, texto: p.texto };
+  if (p) return { id, cat: 'nivel', tipo: `${p.nivel > 4 ? 'Terceras' : 'Segundas'} voces, nivel ${p.nivel}`, titulo: p.titulo, objetivo: p.teoria, texto: p.texto };
   const v = VOCALIZOS.find(x => x.id === id);
   return v && { ...v, tipo: TIPOS_EJ.find(t => t[0] === v.cat)[1] };
 }
@@ -14,7 +14,7 @@ const crear = (id, rango, antes) => pasoDe(id) ? crearEjercicio(id, rango, Math.
 // Lo que se dibuja en la tarjeta: solo la primera vuelta.
 function formaDe(id) {
   if (id === 'calentar') return [0, 1, 2, 3].map(i => ({ m: 60 + i * 2, t: i, d: 1 }));
-  if (pasoDe(id)) { let s = 7; const e = crearEjercicio(id, RANGO_EJEMPLO, () => (s = s * 16807 % 2147483647) / 2147483647); return [...e.principal.map(n => ({ ...n, tipo: 'principal' })), ...e.segunda]; }
+  if (pasoDe(id)) { let s = 7; const e = crearEjercicio(id, RANGO_EJEMPLO, () => (s = s * 16807 % 2147483647) / 2147483647), corte = e.nombre.startsWith('Canon') ? e.segunda[7].t + 1 : Infinity; return [...e.principal.map(n => ({ ...n, tipo: 'principal' })), ...e.otra.map(n => ({ ...n, tipo: 'otra' })), ...e.segunda].filter(n => n.t < corte); }
   const o = VOCALIZOS.find(v => v.id === id);
   if (o.acorde) { const f = ACORDES[o.acorde[o.acorde.length > 2 ? 2 : o.acorde.length - 1]]; return [...f.map(x => ({ m: 60 + x, t: 0, d: 1.6, tipo: 'principal' })), ...o.canta.map((k, i) => ({ m: 60 + f[k], t: 2 + i, d: 1 }))]; }
   const e = crearVocalizo(id, RANGO_EJEMPLO);
@@ -70,6 +70,7 @@ $('fi-oir').onclick = async () => {
   if (e.oido) { Audio_.acordeOido(e.acordes[0], t0); setTimeout(() => { if (sonando === mia) { sonando = 0; $('fi-ot').textContent = 'Escuchar un acorde'; } }, 2500); return; }
   if (e.acordes?.length) Audio_.acorde(e.acordes[0].m, t0, 1.1, 0.14, e.acordes[0].menor);
   e.principal.forEach(n => Audio_.nota(n.m, t0 + n.t, n.d * 0.97, 0.26));
+  e.otra?.forEach(n => Audio_.nota(n.m, t0 + n.t, n.d * 0.97, 0.22, 'otra'));
   e.segunda.filter(n => n.t < lim).forEach(n => Audio_.nota(n.m, t0 + n.t, n.hasta != null ? n.d : n.d * 0.97, 0.32, 'guia', n.hasta, acento(e, n)));
   setTimeout(() => { if (sonando === mia) { sonando = 0; $('fi-ot').textContent = 'Escuchar'; } }, lim * 1000 + 300);
 };
@@ -138,18 +139,20 @@ function correr(c) {
   const t0 = A.ahora + 0.3; let t = 0.6, tc, dice;
   if (e.tramos) tc = 0.6;
   else if (e.nivel) {
-    const corta = e.nivel < 3;
-    if (e.acorde != null) { A.acorde(e.acorde, t0, 1.3); t = 1.7; }
-    const tm = t, muestra = corta ? [{ ...e.segunda[0], t: 0, d: 1.8 }] : e.segunda;
+    // Si la persona entra tarde, la muestra arranca en su primera nota y los golpes la avisan.
+    const corta = e.corta, espera = corta ? 0 : e.segunda[0].t, ultima = e.segunda[e.segunda.length - 1];
+    if (e.acorde != null) { A.acorde(e.acorde, t0, 1.3, 0.14, e.menor); t = 1.7; }
+    const tm = t, muestra = e.sinMuestra ? [] : corta ? [{ ...e.segunda[0], t: 0, d: 1.8 }] : e.segunda.map(n => ({ ...n, t: n.t - espera }));
     muestra.forEach(n => { A.nota(n.m, t0 + tm + n.t, n.d * 0.97, 0.3, 'guia'); notas.push({ ...n, t: tm + n.t, tipo: 'oye' }); });
-    t += (corta ? 2 : e.dur) + 0.3;
+    t += (e.sinMuestra ? 0 : corta ? 2 : ultima.t + ultima.d - espera) + 0.3;
     const cl = e.nivel === 1 ? 2 : 4;
     for (let i = 0; i < cl; i++) A.nota(88, t0 + t + i * 0.6, 0.05, 0.12, 'clic');
-    if (!corta) A.nota(e.segunda[0].m, t0 + t, 1, 0.22, 'guia');
+    if (!corta && !espera) A.nota(e.segunda[0].m, t0 + t, 1, 0.22, 'guia');
     marcas.push(t); tc = t + cl * 0.6;
-    e.principal.forEach(n => A.nota(n.m, t0 + tc + n.t, n.d * 0.97, e.volP[0] + (e.volP[1] - e.volP[0]) * n.t / e.dur, 'voz', null, 0.6 + 0.4 * (e.volP[0] + (e.volP[1] - e.volP[0]) * n.t / e.dur)));
+    if (espera) for (let i = 4; i > 0; i--) A.nota(88, t0 + tc + espera - i * e.pulso, 0.05, 0.1, 'clic');
+    [[e.principal, 'voz', 1], [e.otra, 'otra', 0.85]].forEach(([l, tipo, f]) => l.forEach(n => { const v = (e.volP[0] + (e.volP[1] - e.volP[0]) * n.t / e.dur) * f; A.nota(n.m, t0 + tc + n.t, n.d * 0.97, v, tipo, null, 0.6 + 0.4 * v); }));
     if (e.guia) e.segunda.forEach(n => A.nota(n.m, t0 + tc + n.t, n.d * 0.97, e.guia, 'guia'));
-    dice = a => a < tm ? 'Este es el tono' : a < marcas[0] ? (corta ? 'Escucha tu nota' : 'Escucha tu línea') : 'Toma aire';
+    dice = a => a < tm && e.acorde != null ? 'Este es el tono' : a < marcas[0] ? (e.nivel > 4 || e.nombre.includes('Canon') || PIEZAS.some(z => z.nombre === e.nombre) ? e.nombre : corta ? 'Escucha tu nota' : 'Escucha tu línea') : e.sinMuestra ? 'Escucha las dos voces' : 'Toma aire';
   } else if (e.oido) {
     tc = 0.6;
     e.acordes.forEach(a => A.acordeOido(a, t0 + tc + a.t));
@@ -164,6 +167,7 @@ function correr(c) {
   }
   if (!e.tramos) {
     e.principal.forEach(n => notas.push({ ...n, t: tc + n.t, tipo: 'principal' }));
+    e.otra?.forEach(n => notas.push({ ...n, t: tc + n.t, tipo: 'otra' }));
     e.segunda.forEach(n => notas.push({ ...n, t: tc + n.t, tipo: 'tu', oculta: !!e.oido, canta: true }));
   }
   const ms = notas.map(n => n.m), lo = Math.min(...ms) - 5, hi = Math.max(...ms) + 5, fin = tc + e.dur, conMicro = pideMicro();
@@ -190,7 +194,7 @@ function correr(c) {
         diE(n ? `Canta la ${NOTAS_ACORDE[n.k]}` : ac ? 'Escucha el acorde' : re ? (re.fin ? `Así era. ${re.tipo[0].toUpperCase()}${re.tipo.slice(1)}` : 'Escucha sus notas') : 'Toma aire');
       }
       else if (!conMicro) diE(n ? `${e.titulo}: ${e.texto}` : 'Toma aire');
-      else diE(!n ? 'Escucha y toma aire' : d == null ? 'Canta' : Math.abs(Math.abs(d) - 12) < 0.6 ? (d < 0 ? 'Estás una octava más abajo' : 'Estás una octava más arriba') : Math.abs(d) * 100 <= e.tol ? 'Ahí es' : d < 0 ? 'Un poco más arriba' : 'Un poco más abajo');
+      else diE(!n ? (s < e.segunda[0].t && e.segunda[0].t - s < 3 ? `Entras en ${Math.ceil(e.segunda[0].t - s)}` : e.sinMuestra ? 'Busca tu nota de oído' : 'Escucha y toma aire') : d == null ? 'Canta' : Math.abs(Math.abs(d) - 12) < 0.6 ? (d < 0 ? 'Estás una octava más abajo' : 'Estás una octava más arriba') : Math.abs(d) * 100 <= e.tol ? 'Ahí es' : d < 0 ? 'Un poco más arriba' : 'Un poco más abajo');
       pista($('pl-cv'), { ...S.vista, abajo: e.oido ? 125 : 40, t: Math.max(0, a), cuadros: S.cuadros.slice(-600).map(q => ({ t: q.t + tc, m: q.v, c: e.oido && s < q.fin ? null : q.c })) });
     }
     if (a > fin + (conMicro ? 0.45 : 0.2)) { cancelAnimationFrame(c.raf); parar(); terminar(); }

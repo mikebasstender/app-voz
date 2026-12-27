@@ -28,7 +28,7 @@ function trazo(c, puntos, x, y, grosor = 7) {
   }
   if (col) c.stroke();
 }
-// notas: { m, t, d, tipo: 'tu' | 'principal' | 'oye', silaba, hasta, mal }
+// notas: { m, t, d, tipo: 'tu' | 'principal' | 'otra' | 'oye', silaba, hasta, mal }
 function pista(cv, { t, notas = [], lineas = [], cuadros = [], lo, hi, marcas = [], arriba = 70, abajo = 40 }) {
   const { c, w, h, tinta, fondo, tenue } = lienzo(cv);
   const alto = (h - arriba - abajo) / (hi - lo), pps = Math.max(62, Math.min(130, w / 6)), xp = Math.max(84, w * 0.28);
@@ -49,7 +49,7 @@ function pista(cv, { t, notas = [], lineas = [], cuadros = [], lo, hi, marcas = 
     if (n.oculta && !n.canta && tapada && t < n.t) continue;
     pildora(c, a, yn - g / 2, an, g);
     if (n.tipo === 'oye' || tapada) { c.fillStyle = fondo; c.fill(); c.strokeStyle = tinta; c.lineWidth = 2; c.stroke(); }
-    else { c.fillStyle = n.tipo === 'principal' ? ROSA : tinta; c.fill(); }
+    else { c.fillStyle = n.tipo === 'principal' ? ROSA : n.tipo === 'otra' ? AMA : tinta; c.fill(); }
     const tx = n.silaba ?? nn(n.m, false);
     if (an > c.measureText(tx).width + 8) { c.textAlign = 'center'; c.fillStyle = n.tipo === 'oye' || tapada ? tinta : n.tipo === 'tu' ? fondo : '#2b0a14'; c.fillText(tx, a + an / 2, yn + 1); }
   }
@@ -91,7 +91,7 @@ function mini(notas, ancho = 120, alto = 46) {
   for (const n of notas) {
     const l = document.createElementNS(NS, 'line');
     l.setAttribute('x1', x(n.t) + 2); l.setAttribute('x2', Math.max(x(n.t) + 2.5, x(n.t + n.d) - 3)); l.setAttribute('y1', y(n.m)); l.setAttribute('y2', y(n.hasta ?? n.m));
-    if (n.tipo === 'principal') l.setAttribute('class', 'pri');
+    if (n.tipo === 'principal' || n.tipo === 'otra') l.setAttribute('class', n.tipo === 'otra' ? 'otra' : 'pri');
     s.append(l);
   }
   return s;

@@ -19,12 +19,18 @@ let r0 = T.sostenida(serie((t, i) => i % 9 === 0 ? null : i % 13 === 0 ? 62 : 50
 r0 = T.sostenida(serie(t => 50 + .5 * Math.sin(35 * t))); ok(r0.nota === 50 && r0.dur > .9, 'vibrato');
 ok(T.sostenida(serie(t => t < .7 ? 50 : 55)).dur < .45, 'nota corta'); ok(T.sostenida(serie(t => 50 + 8 * t)).dur < .4, 'barrido');
 ok(T.sostenida(serie(() => null)).dur === 0 && T.sostenida(serie(t => t < .8 ? 50 : null)).dur === 0, 'silencio'); ok(T.sostenida([]).dur === 0);
+const triada = l => l.some(b => ['0,4,7', '0,3,7', '0,3,6'].includes([...new Set(l.map(x => (x - b + 48) % 12))].sort((a, b) => a - b).join()));
 // Ejercicios: nunca salen del rango y respetan el intervalo
 for (let low = 36; low <= 62; low++) for (let s = 7; s <= 30; s++) for (const p of M.PASOS) for (let r = 0; r < 12; r++) {
   const e = M.crearEjercicio(p.id, { low, high: low + s }); ok(e, `sin ejercicio ${p.id} ${low}+${s}`);
   ok(e.segunda.every(x => x.m >= low && x.m <= low + s), 'fuera de rango');
-  if (e.nivel === 3) e.segunda.forEach((x, i) => ok((e.paso < '3.3' ? [3, 4] : [8, 9]).includes(Math.abs(x.m - e.principal[i].m)), 'intervalo'));
-  if (e.nivel === 4) { ok(e.segunda.length === e.principal.length); e.segunda.forEach((x, i) => { ok(x.t === e.principal[i].t); ok([0, 3, 4, 5, 7, 8, 9].includes(Math.abs(x.m - e.principal[i].m)), e.nombre + ' disonancia'); }); }
+  if (e.nivel === 3) e.segunda.forEach((x, i) => ok(({ '3.3': [8, 9], '3.4': [8, 9], '3.5': [3, 4, 8, 9] }[e.paso] || [3, 4]).includes(Math.abs(x.m - e.principal[i].m)), 'intervalo'));
+  if (e.nivel === 4 && e.paso < '4.4') { ok(e.segunda.length === e.principal.length); e.segunda.forEach((x, i) => { ok(x.t === e.principal[i].t); ok([0, 3, 4, 5, 7, 8, 9].includes(Math.abs(x.m - e.principal[i].m)), e.nombre + ' disonancia'); }); }
+  if (e.paso === '2.3') e.principal.forEach(x => ok([3, 4, 5, 7, 8, 9].includes(Math.abs(x.m - e.segunda[0].m)), 'nota quieta'));
+  if (e.paso === '4.4') e.segunda.forEach(x => ok(x.t > 0 && e.principal.some(y => Math.abs(y.t - x.t) < 1e-9 && [0, 3, 4, 5, 7, 8, 9].includes(Math.abs(y.m - x.m))), 'entrada'));
+  // A tres voces, cada momento es un acorde mayor, menor o disminuido completo.
+  if (e.nivel === 5 || (e.nivel === 6 && e.paso < '6.5')) { ok(e.principal.length === e.segunda.length && e.otra.length === e.segunda.length, 'largos ' + e.nombre); e.segunda.forEach((x, i) => { const y = [x, e.principal[i], e.otra[i]]; if (e.nivel === 6 || p.id === '5.4') ok(y.every(q => q.t === x.t && q.d === x.d), 'a la vez'); ok(triada(y.map(q => q.m)), 'acorde incompleto ' + e.nombre + ' ' + i); }); }
+  if (/\.5$/.test(e.paso) && e.nivel > 3) ok(e.segunda[0].t > 0 && e.segunda.every(x => e.principal.some(y => y.m === x.m)), 'canon');
 }
 for (let low = 36; low <= 62; low++) for (let s = 7; s <= 30; s++) for (const v of M.VOCALIZOS) {
   const c = M.crearVocalizo(v.id, { low, high: low + s });
@@ -44,6 +50,7 @@ for (const p of M.PASOS) for (let r = 0; r < 20; r++) {
   ok(!canta(e, x => x.m - .6).logrado); ok(canta(e, x => x.m - .6).consejo.includes('bajo'));
   ok(canta(e, x => x.m - 12).consejo.includes('grave')); ok(canta(e, () => null).consejo.includes('oí'));
   if (e.nivel === 3) { const q = canta(e, x => e.principal[e.segunda.indexOf(x)].m); ok(!q.logrado && q.consejo.includes('principal')); }
+  if (e.nivel === 6 && p.id < '6.5') { const q = canta(e, x => e.otra[e.segunda.indexOf(x)].m); ok(!q.logrado && q.consejo.includes('otra voz'), 'otra voz'); }
 }
 for (const v of M.VOCALIZOS.filter(v => v.acorde)) for (let r = 0; r < 20; r++) {
   const e = M.crearVocalizo(v.id, { low: 45, high: 67 }); ok(canta(e, x => x.m).logrado); ok(canta(e, x => x.m - 12).logrado, 'otra octava'); ok(!canta(e, x => x.m + 1).logrado);

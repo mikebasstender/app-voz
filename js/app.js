@@ -67,7 +67,7 @@ function verSegundas() {
   $('sg-sigue').replaceChildren(el('span', { className: 'tipo', textContent: hechos === PASOS.length ? 'Recorrido completo' : hechos ? `${hechos} de ${PASOS.length} pasos superados` : `${PASOS.length} pasos en ${NIVELES.length} niveles` }),
     el('span', { className: 'dibujo' }, mini(formaDe(act.id), 200, 60)), el('b', { textContent: `${empezoSegundas() ? 'Seguir con' : 'Empezar por'} «${act.titulo}»` }));
   $('sg-sigue').onclick = () => abrirFicha(act.id);
-  $('sg-niveles').replaceChildren(...NIVELES.flatMap(n => grupo(`Nivel ${n.n}: ${n.titulo}`, n.idea, PASOS.filter(q => q.nivel === n.n).map(q => q.id))));
+  $('sg-niveles').replaceChildren(...NIVELES.flatMap((n, i) => [...(n.voces === 3 && !NIVELES[i - 1].voces ? [el('h2', { className: 'parte', textContent: 'Terceras voces' }), el('p', { className: 'bajada', textContent: 'Ahora suenan dos voces además de la tuya. Conviene llegar aquí con las terceras y sextas seguras.' })] : []), ...grupo(`Nivel ${n.n}: ${n.titulo}`, n.idea, PASOS.filter(q => q.nivel === n.n).map(q => q.id))]));
 }
 
 // ---------- Afinador ----------
@@ -140,7 +140,7 @@ const TIPOS = [['Bajo', 40, 60], ['Barítono', 43, 64], ['Tenor', 48, 67], ['Con
 let buscando = null;
 function verLogros(p) {
   const cuenta = l => l.filter(x => p.pasos?.[x.id]?.superado).length;
-  const filas = [...TIPOS_EJ.slice(1).map(([c, t]) => [t, VOCALIZOS.filter(v => v.cat === c && !v.libre)]), ...(empezoSegundas() ? [['Segundas voces', PASOS]] : [])];
+  const filas = [...TIPOS_EJ.slice(1).map(([c, t]) => [t, VOCALIZOS.filter(v => v.cat === c && !v.libre)]), ...(empezoSegundas() ? [['Segundas voces', PASOS.filter(q => q.nivel < 5)], ['Terceras voces', PASOS.filter(q => q.nivel > 4)]] : [])];
   const tot = filas.reduce((a, [, l]) => a + cuenta(l), 0);
   $('logros').replaceChildren(el('p', {}, el('span', { textContent: 'Superados' }), el('b', { textContent: tot })), el('ul', {}, ...filas.map(([t, l]) => el('li', {}, el('span', { textContent: t }), el('b', { textContent: `${cuenta(l)} de ${l.length}` })))));
   $('meta-min').textContent = Math.floor((p.dias?.[dia()] || 0) / 60);

@@ -25,22 +25,41 @@ function zona({ low, high }) {
 
 const NIVELES = [
   { n: 1, titulo: 'Iguala y sostén', idea: 'Escuchas una nota, se calla y la cantas tú.' },
-  { n: 2, titulo: 'Tu nota contra otra', idea: 'Una nota queda sonando y tú sostienes una distinta.' },
+  { n: 2, titulo: 'Tu nota contra otra', idea: 'Una nota queda sonando y tú cantas otra.' },
   { n: 3, titulo: 'Terceras y sextas', idea: 'Las dos distancias más usadas para hacer segundas.' },
   { n: 4, titulo: 'Sostén la segunda', idea: 'La voz principal suena cada vez más fuerte y tú no te mueves.' },
+  { n: 5, voces: 3, titulo: 'Tu lugar en el acorde', idea: 'Suenan dos voces y tú completas el acorde.' },
+  { n: 6, voces: 3, titulo: 'Tres voces a la vez', idea: 'Cantas tu línea entre la principal y otra voz.' },
 ];
 const PASOS = [
   { id: '1.1', nivel: 1, titulo: 'Notas cortas', texto: 'Escucha la nota, respira y cántala tres segundos.', teoria: 'Escucha antes de cantar. Imagina la nota en silencio y entra justo ahí, sin subir deslizando.' },
   { id: '1.2', nivel: 1, titulo: 'Notas largas', texto: 'Igual que antes, pero sostenla seis segundos sin que baje.', teoria: 'Una nota larga suele bajar al final, cuando queda poco aire. Empieza con menos volumen y guarda aire para el cierre.' },
+  { id: '1.3', nivel: 1, titulo: 'Repite la melodía', texto: 'Escucha una melodía corta y cántala igual, tú solo.', teoria: 'Antes de armonizar hay que poder retener una línea. Escúchala completa y cántala por dentro una vez antes de abrir la boca.' },
   { id: '2.1', nivel: 2, titulo: 'Quinta y cuarta por arriba', texto: 'Tu nota va por encima de la nota fija.', teoria: 'Una quinta son las dos primeras notas distintas de «Estrellita». Cuando está afinada, las dos voces suenan quietas, como una sola.' },
   { id: '2.2', nivel: 2, titulo: 'También por abajo', texto: 'Tu nota puede ir por encima o por debajo de la nota fija.', teoria: 'Hacer segunda no siempre es ir arriba. Por debajo cuesta más oírse, así que busca tu nota antes de entrar.' },
+  { id: '2.3', nivel: 2, titulo: 'La otra voz se mueve', texto: 'Sostén una sola nota mientras la principal sube y baja.', teoria: 'El oído quiere seguir a lo que se mueve. Piensa que tu nota es el piso y que la otra voz camina encima.' },
+  { id: '2.4', nivel: 2, titulo: 'Ahora te mueves tú', texto: 'La nota fija se queda quieta y tú cantas una melodía sobre ella.', teoria: 'Cada nota se siente distinta contra la fija: unas descansan y otras tiran. Aprende a reconocer esa tensión sin apurarte.' },
   { id: '3.1', nivel: 3, titulo: 'Terceras sueltas', texto: 'Tres notas lentas, siempre a una tercera de la principal.', teoria: 'La tercera da el color: la mayor suena abierta y la menor, más oscura. En una melodía se van alternando.' },
   { id: '3.2', nivel: 3, titulo: 'Terceras en melodía', texto: 'Una melodía corta. Te mueves igual que la principal, a una tercera.', teoria: 'Tu línea también es una melodía. Apréndela sola primero; si la tarareas sin la principal, después no te arrastra.' },
   { id: '3.3', nivel: 3, titulo: 'Sextas sueltas', texto: 'Una sexta es una tercera con una de las voces cambiada de octava.', teoria: 'Una sexta es una tercera con una voz cambiada de octava. Deja más espacio entre las voces y se mezcla muy bien.' },
   { id: '3.4', nivel: 3, titulo: 'Sextas en melodía', texto: 'La misma idea, ahora con melodías cortas.', teoria: 'Las sextas ayudan cuando la tercera queda muy aguda o muy grave para ti: el acorde es el mismo y cambia la altura.' },
+  { id: '3.5', nivel: 3, titulo: 'De tercera a sexta', texto: 'La distancia cambia dentro de la misma melodía. A veces tú te quedas cerca y la principal se aleja.', teoria: 'Las buenas segundas no copian la forma de la principal. Cambian entre terceras y sextas para moverse poco y sonar naturales.' },
+  { id: '3.6', nivel: 3, titulo: 'Terceras en tono menor', texto: 'Melodías cortas a una tercera, con color menor.', teoria: 'En tono menor cambian de lugar las terceras mayores y las menores. Oye primero el acorde y deja que ese color te guíe.' },
+  { id: '3.7', nivel: 3, titulo: 'Frases largas', texto: 'Dos frases seguidas a una tercera. Respira en la nota larga del medio.', teoria: 'Planea el aire: si llegas ahogado al final de la primera frase, la segunda empieza baja.' },
   { id: '4.1', nivel: 4, titulo: 'Principal suave', texto: 'La principal suena suave y tu voz te acompaña bajita.', teoria: 'Escucha a la principal como si fuera una base, y piensa en tu línea como si fuera la melodía.' },
   { id: '4.2', nivel: 4, titulo: 'Principal al medio', texto: 'La principal sube de volumen y ya no oyes tu guía.', teoria: 'Las notas de reposo son tu ancla. Si te pierdes, espera a la siguiente nota larga y vuelve a entrar.' },
   { id: '4.3', nivel: 4, titulo: 'Principal fuerte', texto: 'La principal empieza suave y termina fuerte. Quédate en tu línea.', teoria: 'Cuando la otra voz crece, dan ganas de cantar más fuerte. Quédate en tu volumen: subirlo suele desafinar y cansa.' },
+  { id: '4.4', nivel: 4, titulo: 'Entra a mitad', texto: 'La principal empieza sola y tú entras después. Los golpes te avisan.', teoria: 'Mientras esperas, canta tu primera nota por dentro. Así entras afinado y no buscándola.' },
+  { id: '4.5', nivel: 4, titulo: 'Canon', texto: 'Cantas la misma melodía que la principal, pero empiezas más tarde.', teoria: 'En un canon cada voz es independiente. Es la mejor prueba de que sostienes tu línea y no sigues a la otra.' },
+  { id: '5.1', nivel: 5, titulo: 'Completa el acorde', texto: 'Suenan dos voces y tú agregas la nota que falta. La principal va en rosa y la otra voz en amarillo.', teoria: 'Un acorde de tres voces tiene fundamental, tercera y quinta. Cuando la tuya cae en su sitio, el acorde se siente lleno y quieto.' },
+  { id: '5.2', nivel: 5, titulo: 'Mayor o menor', texto: 'Igual que antes, pero el acorde puede ser mayor o menor.', teoria: 'Solo la tercera cambia entre mayor y menor. Si te toca esa nota, el color del acorde depende de ti.' },
+  { id: '5.3', nivel: 5, titulo: 'Encuéntrala tú', texto: 'Suenan dos voces y tu nota no suena antes. La ves en pantalla: búscala de oído y entra.', teoria: 'Canta por dentro las dos notas que oyes y busca el hueco. En un ensayo real nadie te da tu nota.' },
+  { id: '5.4', nivel: 5, titulo: 'El acorde cambia', texto: 'Cuatro o cinco acordes seguidos, lentos. Tu voz se mueve lo menos posible.', teoria: 'Al cambiar de acorde, la tercera voz busca la nota más cercana. A veces ni se mueve: quedarte quieto también es cantar tu parte.' },
+  { id: '6.1', nivel: 6, titulo: 'Tres voces, lento', texto: 'Tres notas lentas. Tú haces una de las dos voces que acompañan a la principal.', teoria: 'Escucha primero a la principal y luego el espacio que te deja la otra voz. Las tres deben oírse parejas.' },
+  { id: '6.2', nivel: 6, titulo: 'Tres voces en melodía', texto: 'Melodías cortas a tres. Tu línea puede ser muy distinta de la principal.', teoria: 'La tercera voz suele repetir notas y dar saltos raros. Apréndela como una melodía propia, no como sombra de la principal.' },
+  { id: '6.3', nivel: 6, titulo: 'Canciones a tres voces', texto: 'Canciones conocidas, con las otras voces suaves y tu guía bajita.', teoria: 'No subas el volumen para encontrarte. Si cantas suave oyes mejor las otras dos voces y afinas con ellas.' },
+  { id: '6.4', nivel: 6, titulo: 'A tres y sin guía', texto: 'Las otras dos voces suenan más fuerte y ya no oyes tu guía.', teoria: 'Si te pierdes, busca la nota larga siguiente: ahí el acorde descansa y es más fácil volver a entrar.' },
+  { id: '6.5', nivel: 6, titulo: 'Canon a tres', texto: 'Entras de último, cuando las otras dos voces ya van cantando.', teoria: 'Tres entradas de la misma melodía forman los acordes solas. Cuenta los golpes y no te dejes llevar por las otras.' },
 ];
 
 // Melodías [grado, tiempos]. Con "bajas" la segunda va a la tercera de arriba (o su sexta
@@ -51,14 +70,43 @@ const BAJAS = ['0 1 2 1 0:2', '2 1 0 1 2:2', '0 1 2 3 2:2', '2 2 1 1 0:2', '0 0 
 const ALTAS = ['2 3 4 3 2:2', '4 3 2 3 4:2', '2 3 4 5 4:2', '4 4 3 3 2:2', '2 1 2 3 2:2'].map(m);
 const SUELTAS_BAJAS = ['0 1 2', '2 1 0', '0 3 2'].map(m);
 const SUELTAS_ALTAS = ['2 3 4', '4 3 2', '2 1 2'].map(m);
-// Piezas del nivel 4: principal y segunda escritas a mano. Las canciones son de dominio público.
+const LARGAS_BAJAS = ['0 1 2 3 2:2 2 1 0 1 0:2', '2 2 1 0 1:2 1 1 2 1 0:2'].map(m);
+const LARGAS_ALTAS = ['4 4 3 2 3:2 3 2 3 4 2:2', '2 3 4 5 4:2 4 3 2 3 2:2'].map(m);
+const voces = l => l.map(x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, typeof v === 'string' && k !== 'nombre' ? m(v) : v])));
+// La principal alrededor de una nota quieta (la quinta del tono) y melodías sobre una nota fija.
+const SOBRE_QUIETA = ['0 1 2 1 0:2', '2 1 0 1 2:2', '0 2 1 2 0:2'].map(m);
+const SOBRE_FIJA = ['0 1 2 1 0:2', '2 3 4 3 2:2', '4 3 2 1 0:2'].map(m);
+// p: principal. s y t: segunda y tercera voz. Cada momento es una tercera, una sexta o un acorde completo.
+const MIXTAS = voces([
+  { p: '4 4 2 1 2:2', s: '2 -1 0 -1 0:2' }, { p: '2 4 5 4 2:2', s: '0 -1 0 2 0:2' },
+  { p: '4 5 4 3 2:2', s: '2 0 -1 1 0:2' }, { p: '2 1 0 0 1 0:2', s: '4 3 5 2 3 2:2' },
+]);
+const PROGRESIONES = voces([
+  { p: '4 5 4 4', s: '2 3 1 2', t: '0 0 -1 0' }, { p: '4 5 5 4 4', s: '2 2 3 1 2', t: '0 0 0 -1 0' }, { p: '4 4 5 5 4', s: '2 1 2 3 2', t: '0 -1 0 0 0' },
+]);
+const TRES_SUELTAS = voces([
+  { p: '0 1 2', s: '-3 -1 0', t: '-5 -3 -3' }, { p: '2 1 0', s: '0 -1 -3', t: '-3 -3 -5' }, { p: '2 3 4', s: '0 1 2', t: '-3 -1 0' },
+  { p: '0 3 2', s: '-3 0 0', t: '-5 -2 -3' }, { p: '2 1 2', s: '4 4 4', t: '0 -1 0' },
+]);
+const TRES_MELODIAS = voces([
+  { p: '0 1 2 1 0:2', s: '-3 -1 0 -1 -3:2', t: '-5 -3 -3 -3 -5:2' }, { p: '2 3 4 3 2:2', s: '0 1 2 1 0:2', t: '-3 -1 0 -1 -3:2' },
+  { p: '4 3 2 1 0:2', s: '2 1 0 -1 -3:2', t: '0 -1 -3 -3 -5:2' }, { p: '2 1 2 3 2:2', s: '4 4 4 5 4:2', t: '0 -1 0 0 0:2' },
+]);
+// Canon: la misma melodía («Martinillo»), con entradas cada ocho tiempos.
+const MARTINILLO = ['0 1 2 0 0 1 2 0', '2 3 4:2 2 3 4:2', '4:.5 5:.5 4:.5 3:.5 2 0 4:.5 5:.5 4:.5 3:.5 2 0', '0 -3 0:2 0 -3 0:2'];
+// Piezas de los niveles 4 y 6, escritas a mano. Las canciones son de dominio público.
+// "entra": nota en la que empieza la segunda cuando la principal arranca sola.
 const PIEZAS = [
-  { nombre: 'Estrellita', p: '0 0 4 4 5 5 4:2 3 3 2 2 1 1 0:2', s: '0 0 2 2 3 3 2:2 1 1 0 0 -1 -1 0:2' },
-  { nombre: 'Himno a la alegría', p: '2 2 3 4 4 3 2 1 0 0 1 2 1 0 0:2', s: '0 0 1 2 2 1 0 -1 -3 -3 -1 0 -1 -3 -3:2' },
+  { nombre: 'Estrellita', p: '0 0 4 4 5 5 4:2 3 3 2 2 1 1 0:2', s: '0 0 2 2 3 3 2:2 1 1 0 0 -1 -1 0:2', entra: 7 },
+  { nombre: 'Himno a la alegría', p: '2 2 3 4 4 3 2 1 0 0 1 2 1 0 0:2', s: '0 0 1 2 2 1 0 -1 -3 -3 -1 0 -1 -3 -3:2', t: '-3 -3 -1 0 0 -1 -3 -3 -5 -5 -3 -3 -3 -5 -5:2', entra: 4 },
+  { nombre: 'Noche de paz', p: '4:1.5 5:.5 4 2:3 4:1.5 5:.5 4 2:3 8:2 8 6:3 7:2 7 4:3', s: '2:1.5 3:.5 2 0:3 2:1.5 3:.5 2 0:3 4:2 4 4:3 4:2 4 2:3', t: '0:1.5 0:.5 0 -3:3 0:1.5 0:.5 0 -3:3 -1:2 -1 1:3 2:2 2 0:3', entra: 4 },
+  { nombre: 'Cuando los santos', p: '0 2 3 4:3 0 2 3 4:2 2:2 0:2 2:2 1:3', s: '-3 0 1 2:3 -3 0 1 2:2 0:2 -3:2 0:2 -1:3', t: '-5 -3 -1 0:3 -5 -3 -1 0:2 -3:2 -5:2 -3:2 -3:3', entra: 4 },
+  { nombre: 'Navidad, Navidad', p: '2 2 2:2 2 2 2:2 2 4 0:1.5 1:.5 2:3', s: '0 0 0:2 0 0 0:2 0 0 -3:1.5 -1:.5 0:3', t: '-3 -3 -3:2 -3 -3 -3:2 -3 -5 -5:1.5 -3:.5 -3:3', entra: 3 },
   { nombre: 'Voz casi quieta', p: '0 1 2 3 2 1 0:2', s: '-3 -3 -3 -2 -3 -3 -3:2' },
   { nombre: 'Terceras y reposo', p: '2 3 4 3 2 1 2:2', s: '0 1 2 1 0 -1 0:2' },
   { nombre: 'Por encima', p: '0 1 2 3 2 1 0:2', s: '2 3 4 5 4 3 2:2' },
-].map(x => ({ nombre: x.nombre, p: m(x.p), s: m(x.s) }));
+];
+PIEZAS.forEach(x => { for (const k of ['p', 's', 't']) if (x[k]) x[k] = m(x[k]); });
 
 const elegir = (a, rnd) => a[Math.floor(rnd() * a.length)];
 
@@ -92,49 +140,75 @@ function crearEjercicio(pasoId, rango, rnd = Math.random, distintoDe = '') {
 
 function intentar(pasoId, rango, rnd) {
   const [nivel, sub] = pasoId.split('.').map(Number);
-  const e = { paso: pasoId, nivel, tol: 35, principal: [], segunda: [], guia: 0, volP: [0.4, 0.4], acorde: null };
-  const linea = (notas, tonica, pulso, hueco = 0) => {
-    let t = 0;
-    return notas.map(([g, d]) => { const n = { m: tonica + grado(g), t, d: d * pulso }; t += d * pulso + hueco; return n; });
+  const e = { paso: pasoId, nivel, tol: 35, principal: [], segunda: [], otra: [], guia: 0, volP: [0.4, 0.4], acorde: null };
+  // La persona canta "tu"; "pri" y "otra" suenan. "entra" y "van" retrasan a cada voz, en tiempos.
+  const armar = (tu, pri = [], otra = [], { pulso = 0.85, hueco = 0, modo = 'mayor', entra = 0, van = 0 } = {}) => {
+    const alt = l => l.map(x => gradoEn(x[0], modo)), ts = tonicas(alt(tu), alt([...pri, ...otra]), rango);
+    if (!ts.length) return false;
+    const base = elegir(ts, rnd), linea = (l, t) => l.map(([g, d]) => { const n = { m: base + gradoEn(g, modo), t, d: d * pulso }; t += d * pulso + hueco; return n; });
+    Object.assign(e, { segunda: linea(tu, entra * pulso), principal: linea(pri, 0), otra: linea(otra, van * pulso), acorde: base, menor: modo === 'menor', pulso, tol: 40 });
+    return true;
   };
-  if (nivel === 1) {
-    const ts = tonicas([0], [], rango);
-    const t = elegir(ts, rnd);
+  const sobre = () => rnd() < 0.5;
+  if (nivel === 1 && sub < 3) {
+    const t = elegir(tonicas([0], [], rango), rnd);
     e.segunda = [{ m: t, t: 0, d: sub === 1 ? 3 : 6 }];
-    e.nombre = 'Una nota';
-  } else if (nivel === 2) {
+    e.corta = true; e.nombre = 'Una nota';
+  } else if (nivel === 1) {
+    if (!armar(elegir([...BAJAS, ...ALTAS], rnd))) return null;
+    e.nombre = 'Melodía';
+  } else if (nivel === 2 && sub < 3) {
     const inter = elegir(sub === 1 ? [7, 5] : [7, 5, -7, -5], rnd);
     const ts = tonicas([0], [-inter], rango);
     if (!ts.length) return null;
     const t = elegir(ts, rnd);
     e.segunda = [{ m: t, t: 1.5, d: 5 }];
     e.principal = [{ m: t - inter, t: 0, d: 6.5 }];
-    e.nombre = `${Math.abs(inter) === 7 ? 'Quinta' : 'Cuarta'} por ${inter > 0 ? 'arriba' : 'abajo'}`;
-  } else {
-    let p, s, pulso = 0.85, hueco = 0;
-    if (nivel === 3) {
-      const sexta = sub >= 3, suelta = sub % 2 === 1, bajas = rnd() < 0.5;
-      p = elegir(suelta ? (bajas ? SUELTAS_BAJAS : SUELTAS_ALTAS) : (bajas ? BAJAS : ALTAS), rnd);
-      const salto = sexta ? (bajas ? -5 : 5) : (bajas ? 2 : -2);
-      s = p.map(([g, d]) => [g + salto, d]);
-      if (suelta) { pulso = 2.4; hueco = 0.8; }
-      e.nombre = `${sexta ? 'Sexta' : 'Tercera'} por ${salto > 0 ? 'arriba' : 'abajo'}`;
-    } else {
-      const z = elegir(PIEZAS, rnd);
-      p = z.p; s = z.s; e.nombre = z.nombre; pulso = 0.8;
-      if (sub === 1) { e.volP = [0.16, 0.16]; e.guia = 0.13; }
-      if (sub === 2) e.volP = [0.42, 0.42];
-      if (sub === 3) e.volP = [0.2, 0.8];
-    }
-    const ts = tonicas(s.map(x => grado(x[0])), p.map(x => grado(x[0])), rango);
+    e.corta = true; e.nombre = `${Math.abs(inter) === 7 ? 'Quinta' : 'Cuarta'} por ${inter > 0 ? 'arriba' : 'abajo'}`;
+  } else if (nivel === 2) {
+    const quieta = sub === 3, mel = elegir(quieta ? SOBRE_QUIETA : SOBRE_FIJA, rnd), fija = [[quieta ? (sobre() ? 4 : -3) : (sobre() ? 0 : -7), mel.reduce((a, x) => a + x[1], 0)]];
+    if (!(quieta ? armar(fija, mel) : armar(mel, fija))) return null;
+    e.nombre = quieta ? `Quieto por ${fija[0][0] > 0 ? 'arriba' : 'abajo'}` : 'Melodía sobre una nota fija';
+  } else if (nivel === 3 && sub === 5) {
+    const x = elegir(MIXTAS, rnd);
+    if (!armar(x.s, x.p)) return null;
+    e.nombre = 'Terceras y sextas';
+  } else if (nivel === 3) {
+    const sexta = sub === 3 || sub === 4, suelta = sub === 1 || sub === 3, bajas = sobre();
+    const p = elegir(suelta ? (bajas ? SUELTAS_BAJAS : SUELTAS_ALTAS) : sub === 7 ? (bajas ? LARGAS_BAJAS : LARGAS_ALTAS) : (bajas ? BAJAS : ALTAS), rnd);
+    const salto = sexta ? (bajas ? -5 : 5) : (bajas ? 2 : -2);
+    if (!armar(p.map(([g, d]) => [g + salto, d]), p, [], { modo: sub === 6 ? 'menor' : 'mayor', ...(suelta ? { pulso: 2.4, hueco: 0.8 } : {}) })) return null;
+    e.nombre = `${sexta ? 'Sexta' : 'Tercera'} por ${salto > 0 ? 'arriba' : 'abajo'}`;
+  } else if ((nivel === 4 || nivel === 6) && sub === 5) {
+    // El canon completo pide una sexta; si no cabe, se canta hasta la segunda frase.
+    const tres = nivel === 6, frases = n => m(MARTINILLO.slice(0, n).join(' ')), op = { pulso: 0.6, entra: tres ? 16 : 8, van: 8 };
+    if (!(!tres && armar(frases(3), frases(3), [], op)) && !armar(frases(2), frases(tres ? 4 : 2), tres ? frases(3) : [], op)) return null;
+    e.volP = [0.3, 0.3]; e.nombre = 'Canon de Martinillo';
+  } else if (nivel === 4) {
+    const z = elegir(sub === 4 ? PIEZAS.filter(x => x.entra) : PIEZAS, rnd), k = sub === 4 ? z.entra : 0;
+    if (!armar(z.s.slice(k), z.p, [], { pulso: 0.8, entra: z.p.slice(0, k).reduce((a, x) => a + x[1], 0) })) return null;
+    e.nombre = z.nombre; e.volP = [0.3, 0.3];
+    if (sub === 1) { e.volP = [0.16, 0.16]; e.guia = 0.13; }
+    if (sub === 2) e.volP = [0.42, 0.42];
+    if (sub === 3) e.volP = [0.2, 0.8];
+  } else if (nivel === 5 && sub < 4) {
+    const f = ACORDES[sub === 1 || sobre() ? 'mayor' : 'menor'], k = Math.floor(rnd() * 3), r = f.filter((_, i) => i !== k).map(x => x - f[k]);
+    const ts = tonicas([0], r, rango);
     if (!ts.length) return null;
-    const t = elegir(ts, rnd);
-    e.principal = linea(p, t, pulso, hueco);
-    e.segunda = linea(s, t, pulso, hueco);
-    e.acorde = t;
-    e.tol = 40;
+    const t = elegir(ts, rnd), ini = sub === 3 ? 3.5 : 1.5;
+    e.segunda = [{ m: t, t: ini, d: 5 }];
+    e.principal = [{ m: t + r[1], t: 0, d: ini + 5 }]; e.otra = [{ m: t + r[0], t: 0, d: ini + 5 }];
+    e.volP = [0.3, 0.3]; e.corta = true; e.sinMuestra = sub === 3; e.nombre = `Te toca la ${NOTAS_ACORDE[k]} del acorde`;
+  } else {
+    const suelta = nivel === 5 || sub === 1, x = elegir(nivel === 5 ? PROGRESIONES : sub === 1 ? TRES_SUELTAS : sub === 2 ? TRES_MELODIAS : PIEZAS.filter(q => q.t), rnd);
+    const soy = rnd() < 0.65 ? 't' : 's';
+    if (!armar(x[soy], x.p, x[soy === 't' ? 's' : 't'], suelta ? { pulso: 2.4, hueco: 0.4 } : { pulso: 0.8 })) return null;
+    e.volP = [0.3, 0.3];
+    if (nivel === 6 && sub === 3) { e.volP = [0.16, 0.16]; e.guia = 0.13; }
+    if (nivel === 6 && sub === 4) e.volP = [0.42, 0.42];
+    e.nombre = `${x.nombre ? x.nombre + ', ' : 'Te toca la '}${soy === 't' ? 'tercera' : 'segunda'} voz`;
   }
-  e.dur = Math.max(...[...e.principal, ...e.segunda].map(n => n.t + n.d));
+  e.dur = Math.max(...[...e.principal, ...e.otra, ...e.segunda].map(n => n.t + n.d));
   e.clave = [e.nombre, ...e.segunda.map(n => n.m)].join();
   return e;
 }
@@ -167,11 +241,12 @@ function evaluar(ej, cuadros) {
       const parte = q.length ? dentro / q.length : 0;
       const r = { parte, ok: parte >= 0.6, desvio: med == null ? null : Math.round((med - n.m) * 100) };
       if (!r.ok) {
-        const pr = ej.principal.find(p => p.t <= n.t + n.d / 2 && p.t + p.d > n.t + n.d / 2);
+        const suena = l => (l || []).find(p => p.t <= n.t + n.d / 2 && p.t + p.d > n.t + n.d / 2), pr = suena(ej.principal), ot = suena(ej.otra);
         const cerca = (a, b) => Math.abs(mod(a - b + 6, 12) - 6) < 0.6;
         if (!q.length || voz.length / q.length < 0.35) r.causa = 'silencio';
         else if (cerca(med, n.m) && Math.abs(med - n.m) > 6) r.causa = med < n.m ? 'octava-abajo' : 'octava-arriba';
         else if (pr && !cerca(pr.m, n.m) && cerca(med, pr.m)) r.causa = 'principal';
+        else if (ot && !cerca(ot.m, n.m) && cerca(med, ot.m)) r.causa = 'otra';
         else if (Math.abs(r.desvio) <= ej.tol) r.causa = 'inestable';
         else r.causa = r.desvio < 0 ? 'bajo' : 'alto';
       }
@@ -204,6 +279,7 @@ function consejo(notas) {
     'octava-abajo': `Cantaste la nota correcta, pero una octava más grave${en}.`,
     'octava-arriba': `Cantaste la nota correcta, pero una octava más aguda${en}.`,
     principal: `Te fuiste con la voz principal${en}. Vuelve a oír solo tu línea antes de repetir.`,
+    otra: `Te fuiste con la otra voz que acompaña${en}. Vuelve a oír solo tu línea antes de repetir.`,
     inestable: `Llegas a la nota, pero se te mueve${en}. Canta más suave y con aire parejo.`,
     bajo: `Quedaste un poco bajo${en}. Piensa la nota antes de cantarla, sin empujar.`,
     alto: `Quedaste un poco alto${en}. Afloja el volumen y escucha antes de entrar.`,
@@ -333,4 +409,4 @@ function crearVocalizo(id, rango, rnd = Math.random) {
 }
 const CALENTAMIENTO = ['cuatro-ocho', 'boca', 'trino', 'nu'];
 
-if (typeof module !== 'undefined') module.exports = { NOMBRES, aHz, aMidi, nombreNota, grado, zona, NIVELES, PASOS, PIEZAS, BAJAS, ALTAS, crearEjercicio, evaluar, registrar, pasoActual, crearVocalizo, cambioDe, cabezaDe, ventana, ACORDES, VOCALIZOS, CALENTAMIENTO, TIPOS_EJ, suavizar, mediana, RANGO_MINIMO };
+if (typeof module !== 'undefined') module.exports = { NOMBRES, aHz, aMidi, nombreNota, grado, zona, NIVELES, PASOS, PIEZAS, PROGRESIONES, TRES_SUELTAS, TRES_MELODIAS, BAJAS, ALTAS, crearEjercicio, evaluar, registrar, pasoActual, crearVocalizo, cambioDe, cabezaDe, ventana, ACORDES, VOCALIZOS, CALENTAMIENTO, TIPOS_EJ, suavizar, mediana, RANGO_MINIMO };
