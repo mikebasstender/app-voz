@@ -132,25 +132,27 @@ const pruebas = {
     const p = await abrir(390, 844); await p.ir('afinador'); await p.evaluate(() => { const AC = window.AudioContext; window.AudioContext = function () { const c = new AC(); Object.defineProperty(c, 'currentTime', { get: () => 0 }); c.resume = () => new Promise(() => {}); return c; }; });
     await p.click('.teclado button >> nth=3'); await p.waitForTimeout(3500); console.log('sin arreglo:', await p.txt('#af-aviso')); malo(/en pausa/.test(await p.txt('#af-aviso')), 'sin aviso'); await p.cabe('aviso');
   },
-  // Buscar el rango cantando: afinador en vivo, voz con cortes, micrófono mudo o bajo, y 96 kHz.
+  // Detectar el rango: arco, 2 segundos por nota, voz con cortes, micrófono mudo, notas muy juntas y 96 kHz.
   async rango() {
     const malo = (c, m) => { if (!c) errores.push(m); };
-    for (const [w, h, esquema] of [[390, 844, 'light'], [1280, 800, 'dark']]) {
+    await Promise.all([[390, 844, 'light'], [1280, 800, 'dark'], [360, 640, 'light']].map(async ([w, h, esquema]) => {
       const p = await abrir(w, h, { esquema, datos: { ...perfil, perfiles: [{ ...perfil.perfiles[0], low: null, high: null }] } }); await p.locator('a[href="#perfil"]:visible').first().click();
       if (w > 1000) await p.evaluate(() => { Audio_.ctx = new AudioContext({ sampleRate: 96000 }); });
-      await p.click('[data-b=low]'); await p.waitForTimeout(3500); console.log(w, 'mudo:', await p.txt('#vo-e'), '|', await p.txt('[data-b=low]')); malo(/No llega sonido/.test(await p.txt('#vo-e')), 'mudo sin aviso');
-      await p.evaluate(() => voz(55.2)); await p.waitForTimeout(350); console.log('en vivo:', await p.txt('#bu-n'), await p.txt('#vo-e')); malo(await p.txt('#bu-n') === await p.evaluate(() => nn(55)), 'no sigue la voz');
-      await p.waitForTimeout(900); await p.cabe('rango'); await p.foto(`rango-${w}`);
-      await p.evaluate(() => { let i = 0; window.iv = setInterval(() => voz(++i % 5 ? 47 : null), 60); }); await p.waitForTimeout(1500); await p.evaluate(() => clearInterval(iv));
-      await p.click('[data-b=low]'); malo(await p.evaluate(() => yo().low === 47), 'grave con cortes'); malo(await p.isHidden('#bu'), 'afinador abierto');
-      await p.click('[data-b=high]'); await p.evaluate(() => voz(67)); await p.waitForTimeout(1300); await p.click('#bu-otra'); malo(await p.txt('[data-b=high]') === 'Cancelar', 'empezar de nuevo'); await p.waitForTimeout(1300); await p.click('[data-b=high]');
-      console.log('guardado:', await p.txt('#vo-low'), await p.txt('#vo-high')); malo(await p.evaluate(() => yo().high === 67 && !Audio_.stream), 'aguda');
-      await p.click('[data-b=low]'); await p.click('[data-b=low]'); malo(await p.evaluate(() => yo().low === 47), 'cancelar cambia el rango');
-    }
+      const pide = x => p.waitForFunction(x => document.getElementById('ra-t').textContent.includes(x), x, { timeout: 8000 });
+      await p.foto(`rango-${w}-antes`); await p.click('#vo-detectar'); await pide('grave'); await p.waitForTimeout(3400); malo(/No llega sonido/.test(await p.txt('#ra-e')), 'mudo sin aviso');
+      await p.evaluate(() => voz(50)); await p.waitForTimeout(900); await p.evaluate(() => voz(45)); await p.waitForTimeout(1200); await p.cabe('arco'); await p.foto(`rango-${w}-grave`); malo(await p.evaluate(() => buscando.k === 'low'), 'fijó una nota corta');
+      await p.evaluate(() => { let i = 0; window.iv = setInterval(() => voz(++i % 5 ? 45 : null), 60); }); await pide('aguda'); await p.evaluate(() => { clearInterval(iv); voz(45); });
+      await p.waitForTimeout(2600); malo(/muy cerca/.test(await p.txt('#ra-e')) && await p.evaluate(() => yo().low == null), 'notas juntas'); await p.click('#ra-otra'); await pide('grave'); await p.evaluate(() => voz(44)); await pide('aguda');
+      await p.evaluate(() => voz(65)); await p.waitForTimeout(1300); await p.foto(`rango-${w}-aguda`); await pide('De '); await p.foto(`rango-${w}-listo`); console.log(w, await p.txt('#ra-t'), await p.txt('#ra-e'));
+      await p.waitForFunction(() => !document.getElementById('d-rango').open, null, { timeout: 5000 }); await p.waitForTimeout(400); await p.cabe('perfil'); malo(await p.evaluate(() => yo().low === 44 && yo().high === 65 && yo().tipo === 'Barítono' && !Audio_.stream && !buscando), 'no guardó');
+      await p.foto(`rango-${w}-perfil`); await p.locator('#vo-tipos').scrollIntoViewIfNeeded(); await p.click('#vo-tipos button:has-text("Tenor")'); malo(await p.evaluate(() => yo().low === 48), 'elegir tipo'); await p.click('#vo-tipos button:has-text("Barítono")'); malo(await p.evaluate(() => yo().low === 44 && yo().high === 65), 'volver al medido'); await p.foto(`rango-${w}-tipos`);
+      await p.click('#vo-detectar'); await pide('grave'); await p.click('#d-rango [data-cerrar]'); await p.waitForTimeout(300); malo(await p.evaluate(() => yo().low === 44 && !Audio_.stream && !buscando), 'cerrar cambia el rango');
+      const cod = await p.evaluate(() => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(yo()))))); await p.evaluate(() => { datos.perfiles = []; }); await p.fill('#vo-codigo', cod); await p.click('#vo-pegar'); malo(await p.evaluate(() => yo().medido.tipo === 'Barítono'), 'el código pierde el tipo');
+    }));
   },
   async pantallas() {
     const n = await abrir(390, 844, { datos: null }); await n.foto('nuevo'); await n.fill('#vo-nombre', '<b>Ana</b>'); await n.click('#vo-nuevo button');
-    for (const [k, ns] of [['low', [57, 50]], ['high', [60, 69]]]) { await n.click(`[data-b=${k}]`); for (const x of ns) { await n.evaluate(x => voz(x), x); await n.waitForTimeout(1200); } await n.click(`[data-b=${k}]`); }
+    await n.click('#vo-detectar'); for (const x of [50, 69]) { await n.evaluate(x => voz(x), x); await n.waitForTimeout(3600); } await n.waitForFunction(() => !document.getElementById('d-rango').open);
     console.log('rango:', await n.txt('#vo-low'), await n.txt('#vo-high'));
     // Quien no estudia segundas no las ve fuera de su apartado.
     await n.click('a.yo'); const ve = async s => /segundas voces|terceras|sextas/i.test(await n.innerText(s)); const fuera = [];
