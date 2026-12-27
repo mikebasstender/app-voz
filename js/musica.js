@@ -1,0 +1,336 @@
+// Teoría y ejercicios. Funciones puras: no tocan la pantalla ni el sonido.
+// Las notas son números MIDI (La4 = 69 = 440 Hz); los decimales son centésimas de semitono.
+const NOMBRES = {
+  do: ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si'],
+  c: ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'],
+};
+const mod = (a, n) => ((a % n) + n) % n;
+const aHz = m => 440 * 2 ** ((m - 69) / 12);
+const aMidi = hz => 69 + 12 * Math.log2(hz / 440);
+const nombreNota = (m, estilo = 'do', octava = true) => {
+  const r = Math.round(m);
+  return NOMBRES[estilo][mod(r, 12)] + (octava ? Math.floor(r / 12) - 1 : '');
+};
+// Grado de la escala mayor: 0 = tónica, 2 = tercera, 7 = tónica de la octava siguiente.
+const grado = d => 12 * Math.floor(d / 7) + [0, 2, 4, 5, 7, 9, 11][mod(d, 7)];
+
+const RANGO_MINIMO = 7;
+// Zona de trabajo: deja margen con los extremos, sobre todo arriba.
+function zona({ low, high }) {
+  const s = high - low;
+  if (s >= 12) return { low: low + 2, high: high - 3 };
+  if (s >= 9) return { low, high: high - 1 };
+  return { low, high };
+}
+
+const NIVELES = [
+  { n: 1, titulo: 'Iguala y sostén', idea: 'Escuchas una nota, se calla y la cantas tú.' },
+  { n: 2, titulo: 'Tu nota contra otra', idea: 'Una nota queda sonando y tú sostienes una distinta.' },
+  { n: 3, titulo: 'Terceras y sextas', idea: 'Las dos distancias más usadas para hacer segundas.' },
+  { n: 4, titulo: 'Sostén la segunda', idea: 'La voz principal suena cada vez más fuerte y tú no te mueves.' },
+];
+const PASOS = [
+  { id: '1.1', nivel: 1, titulo: 'Notas cortas', texto: 'Escucha la nota, respira y cántala tres segundos.', teoria: 'Escucha antes de cantar. Imagina la nota en silencio y entra justo ahí, sin subir deslizando.' },
+  { id: '1.2', nivel: 1, titulo: 'Notas largas', texto: 'Igual que antes, pero sostenla seis segundos sin que baje.', teoria: 'Una nota larga suele bajar al final, cuando queda poco aire. Empieza con menos volumen y guarda aire para el cierre.' },
+  { id: '2.1', nivel: 2, titulo: 'Quinta y cuarta por arriba', texto: 'Tu nota va por encima de la nota fija.', teoria: 'Una quinta son las dos primeras notas distintas de «Estrellita». Cuando está afinada, las dos voces suenan quietas, como una sola.' },
+  { id: '2.2', nivel: 2, titulo: 'También por abajo', texto: 'Tu nota puede ir por encima o por debajo de la nota fija.', teoria: 'Hacer segunda no siempre es ir arriba. Por debajo cuesta más oírse, así que busca tu nota antes de entrar.' },
+  { id: '3.1', nivel: 3, titulo: 'Terceras sueltas', texto: 'Tres notas lentas, siempre a una tercera de la principal.', teoria: 'La tercera da el color: la mayor suena abierta y la menor, más oscura. En una melodía se van alternando.' },
+  { id: '3.2', nivel: 3, titulo: 'Terceras en melodía', texto: 'Una melodía corta. Te mueves igual que la principal, a una tercera.', teoria: 'Tu línea también es una melodía. Apréndela sola primero; si la tarareas sin la principal, después no te arrastra.' },
+  { id: '3.3', nivel: 3, titulo: 'Sextas sueltas', texto: 'Una sexta es una tercera con una de las voces cambiada de octava.', teoria: 'Una sexta es una tercera con una voz cambiada de octava. Deja más espacio entre las voces y se mezcla muy bien.' },
+  { id: '3.4', nivel: 3, titulo: 'Sextas en melodía', texto: 'La misma idea, ahora con melodías cortas.', teoria: 'Las sextas ayudan cuando la tercera queda muy aguda o muy grave para ti: el acorde es el mismo y cambia la altura.' },
+  { id: '4.1', nivel: 4, titulo: 'Principal suave', texto: 'La principal suena suave y tu voz te acompaña bajita.', teoria: 'Escucha a la principal como si fuera una base, y piensa en tu línea como si fuera la melodía.' },
+  { id: '4.2', nivel: 4, titulo: 'Principal al medio', texto: 'La principal sube de volumen y ya no oyes tu guía.', teoria: 'Las notas de reposo son tu ancla. Si te pierdes, espera a la siguiente nota larga y vuelve a entrar.' },
+  { id: '4.3', nivel: 4, titulo: 'Principal fuerte', texto: 'La principal empieza suave y termina fuerte. Quédate en tu línea.', teoria: 'Cuando la otra voz crece, dan ganas de cantar más fuerte. Quédate en tu volumen: subirlo suele desafinar y cansa.' },
+];
+
+// Melodías [grado, tiempos]. Con "bajas" la segunda va a la tercera de arriba (o su sexta
+// de abajo); con "altas", a la tercera de abajo (o su sexta de arriba). Así cada pareja
+// cae en acordes de tónica, subdominante o dominante, y no en terceras mecánicas.
+const m = s => s.split(' ').map(x => { const [g, t] = x.split(':'); return [+g, +(t || 1)]; });
+const BAJAS = ['0 1 2 1 0:2', '2 1 0 1 2:2', '0 1 2 3 2:2', '2 2 1 1 0:2', '0 0 1 1 2 1 0:2'].map(m);
+const ALTAS = ['2 3 4 3 2:2', '4 3 2 3 4:2', '2 3 4 5 4:2', '4 4 3 3 2:2', '2 1 2 3 2:2'].map(m);
+const SUELTAS_BAJAS = ['0 1 2', '2 1 0', '0 3 2'].map(m);
+const SUELTAS_ALTAS = ['2 3 4', '4 3 2', '2 1 2'].map(m);
+// Piezas del nivel 4: principal y segunda escritas a mano. Las canciones son de dominio público.
+const PIEZAS = [
+  { nombre: 'Estrellita', p: '0 0 4 4 5 5 4:2 3 3 2 2 1 1 0:2', s: '0 0 2 2 3 3 2:2 1 1 0 0 -1 -1 0:2' },
+  { nombre: 'Himno a la alegría', p: '2 2 3 4 4 3 2 1 0 0 1 2 1 0 0:2', s: '0 0 1 2 2 1 0 -1 -3 -3 -1 0 -1 -3 -3:2' },
+  { nombre: 'Voz casi quieta', p: '0 1 2 3 2 1 0:2', s: '-3 -3 -3 -2 -3 -3 -3:2' },
+  { nombre: 'Terceras y reposo', p: '2 3 4 3 2 1 2:2', s: '0 1 2 1 0 -1 0:2' },
+  { nombre: 'Por encima', p: '0 1 2 3 2 1 0:2', s: '2 3 4 5 4 3 2:2' },
+].map(x => ({ nombre: x.nombre, p: m(x.p), s: m(x.s) }));
+
+const elegir = (a, rnd) => a[Math.floor(rnd() * a.length)];
+
+// Tónicas en las que la voz del usuario cabe en su zona y la principal se oye bien.
+function tonicas(seg, pri, rango) {
+  const caben = (z, piso) => {
+    const r = [];
+    for (let t = 24; t < 96; t++) {
+      if (seg.every(x => t + x >= z.low && t + x <= z.high) &&
+          pri.every(x => t + x >= piso && t + x <= 84)) r.push(t);
+    }
+    return r;
+  };
+  for (const [z, piso] of [[zona(rango), 43], [rango, 43], [rango, 28]]) {
+    const a = caben(z, piso);
+    if (a.length) return a;
+  }
+  return [];
+}
+
+function crearEjercicio(pasoId, rango, rnd = Math.random, distintoDe = '') {
+  let ultimo = null;
+  for (let i = 0; i < 80; i++) {
+    const e = intentar(pasoId, rango, rnd);
+    if (!e) continue;
+    ultimo = e;
+    if (e.clave !== distintoDe) return e;
+  }
+  return ultimo;
+}
+
+function intentar(pasoId, rango, rnd) {
+  const [nivel, sub] = pasoId.split('.').map(Number);
+  const e = { paso: pasoId, nivel, tol: 35, principal: [], segunda: [], guia: 0, volP: [0.4, 0.4], acorde: null };
+  const linea = (notas, tonica, pulso, hueco = 0) => {
+    let t = 0;
+    return notas.map(([g, d]) => { const n = { m: tonica + grado(g), t, d: d * pulso }; t += d * pulso + hueco; return n; });
+  };
+  if (nivel === 1) {
+    const ts = tonicas([0], [], rango);
+    const t = elegir(ts, rnd);
+    e.segunda = [{ m: t, t: 0, d: sub === 1 ? 3 : 6 }];
+    e.nombre = 'Una nota';
+  } else if (nivel === 2) {
+    const inter = elegir(sub === 1 ? [7, 5] : [7, 5, -7, -5], rnd);
+    const ts = tonicas([0], [-inter], rango);
+    if (!ts.length) return null;
+    const t = elegir(ts, rnd);
+    e.segunda = [{ m: t, t: 1.5, d: 5 }];
+    e.principal = [{ m: t - inter, t: 0, d: 6.5 }];
+    e.nombre = `${Math.abs(inter) === 7 ? 'Quinta' : 'Cuarta'} por ${inter > 0 ? 'arriba' : 'abajo'}`;
+  } else {
+    let p, s, pulso = 0.85, hueco = 0;
+    if (nivel === 3) {
+      const sexta = sub >= 3, suelta = sub % 2 === 1, bajas = rnd() < 0.5;
+      p = elegir(suelta ? (bajas ? SUELTAS_BAJAS : SUELTAS_ALTAS) : (bajas ? BAJAS : ALTAS), rnd);
+      const salto = sexta ? (bajas ? -5 : 5) : (bajas ? 2 : -2);
+      s = p.map(([g, d]) => [g + salto, d]);
+      if (suelta) { pulso = 2.4; hueco = 0.8; }
+      e.nombre = `${sexta ? 'Sexta' : 'Tercera'} por ${salto > 0 ? 'arriba' : 'abajo'}`;
+    } else {
+      const z = elegir(PIEZAS, rnd);
+      p = z.p; s = z.s; e.nombre = z.nombre; pulso = 0.8;
+      if (sub === 1) { e.volP = [0.16, 0.16]; e.guia = 0.13; }
+      if (sub === 2) e.volP = [0.42, 0.42];
+      if (sub === 3) e.volP = [0.2, 0.8];
+    }
+    const ts = tonicas(s.map(x => grado(x[0])), p.map(x => grado(x[0])), rango);
+    if (!ts.length) return null;
+    const t = elegir(ts, rnd);
+    e.principal = linea(p, t, pulso, hueco);
+    e.segunda = linea(s, t, pulso, hueco);
+    e.acorde = t;
+    e.tol = 40;
+  }
+  e.dur = Math.max(...[...e.principal, ...e.segunda].map(n => n.t + n.d));
+  e.clave = [e.nombre, ...e.segunda.map(n => n.m)].join();
+  return e;
+}
+
+// Suaviza el vibrato: promedia unos 180 ms, sin mezclar notas distintas.
+function suavizar(fr) {
+  return fr.map((f, i) => {
+    if (f.m == null) return f;
+    let s = 0, n = 0;
+    for (let j = i; j >= 0 && f.t - fr[j].t <= 0.09; j--) if (fr[j].m != null && Math.abs(fr[j].m - f.m) < 1.5) { s += fr[j].m; n++; }
+    for (let j = i + 1; j < fr.length && fr[j].t - f.t <= 0.09; j++) if (fr[j].m != null && Math.abs(fr[j].m - f.m) < 1.5) { s += fr[j].m; n++; }
+    return { t: f.t, m: s / n };
+  });
+}
+const mediana = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
+
+// Aunque el retraso del aparato ya viene compensado, nadie entra exacto: se prueban varios
+// corrimientos y se usa el mejor. Por eso la app califica la afinación y no el ritmo.
+function evaluar(ej, cuadros) {
+  const fr = suavizar(cuadros);
+  let mejor = null;
+  for (const ret of [0, -0.08, 0.08, 0.16, 0.24]) {
+    // En percepción vale cantar en tu octava.
+    const dif = (a, b) => ej.octava ? mod(a - b + 6, 12) - 6 : a - b;
+    const notas = ej.segunda.map(n => {
+      const q = fr.filter(f => f.t - ret >= n.t + Math.min(0.5, n.d * 0.28) && f.t - ret <= n.t + n.d - 0.08);
+      const voz = q.filter(f => f.m != null);
+      const dentro = voz.filter(f => Math.abs(dif(f.m, n.m)) * 100 <= ej.tol).length;
+      const med = voz.length ? n.m + mediana(voz.map(f => dif(f.m, n.m))) : null;
+      const parte = q.length ? dentro / q.length : 0;
+      const r = { parte, ok: parte >= 0.6, desvio: med == null ? null : Math.round((med - n.m) * 100) };
+      if (!r.ok) {
+        const pr = ej.principal.find(p => p.t <= n.t + n.d / 2 && p.t + p.d > n.t + n.d / 2);
+        const cerca = (a, b) => Math.abs(mod(a - b + 6, 12) - 6) < 0.6;
+        if (!q.length || voz.length / q.length < 0.35) r.causa = 'silencio';
+        else if (cerca(med, n.m) && Math.abs(med - n.m) > 6) r.causa = med < n.m ? 'octava-abajo' : 'octava-arriba';
+        else if (pr && !cerca(pr.m, n.m) && cerca(med, pr.m)) r.causa = 'principal';
+        else if (Math.abs(r.desvio) <= ej.tol) r.causa = 'inestable';
+        else r.causa = r.desvio < 0 ? 'bajo' : 'alto';
+      }
+      return r;
+    });
+    const suma = notas.reduce((a, n) => a + n.parte, 0);
+    if (!mejor || suma > mejor.suma + 0.02) mejor = { suma, notas };
+  }
+  const bien = mejor.notas.filter(n => n.ok).length;
+  return { notas: mejor.notas, bien, total: mejor.notas.length, logrado: bien / mejor.notas.length >= 0.75, consejo: ej.oido ? consejoOido(ej, mejor.notas) : consejo(mejor.notas) };
+}
+
+function consejoOido(ej, notas) {
+  const mal = notas.map((r, i) => ({ r, n: ej.segunda[i] })).filter(x => !x.r.ok);
+  if (!mal.length) return 'Oíste y cantaste todas las notas del acorde.';
+  if (mal.filter(x => x.r.causa === 'silencio').length > notas.length / 2) return consejo(notas);
+  const alReves = mal.filter(x => x.n.k === 1 && ((x.n.tipo === 'menor' && Math.abs(x.r.desvio - 100) < 45) || (x.n.tipo === 'mayor' && Math.abs(x.r.desvio + 100) < 45)));
+  if (alReves.length) return alReves[0].n.tipo === 'menor' ? 'El acorde era menor y cantaste la tercera mayor. Bájala medio tono.' : 'El acorde era mayor y cantaste la tercera menor. Súbela medio tono.';
+  const c = [0, 0, 0]; mal.forEach(x => c[x.n.k]++);
+  const k = c.indexOf(Math.max(...c));
+  return ej.canta.length > 1 ? `La ${NOTAS_ACORDE[k]} es la que más se te escapa. Tararéala en silencio antes de cantarla.` : `Te faltó la ${NOTAS_ACORDE[k]} en ${c[k] === 1 ? 'un acorde' : `${c[k]} acordes`}. Canta por dentro las tres notas y quédate con esa.`;
+}
+function consejo(notas) {
+  const cuenta = {};
+  notas.forEach(n => { if (n.causa) cuenta[n.causa] = (cuenta[n.causa] || 0) + 1; });
+  const [causa, n] = Object.entries(cuenta).sort((a, b) => b[1] - a[1])[0] || [];
+  const en = notas.length > 1 ? (n === 1 ? ' en una nota' : ` en ${n} notas`) : '';
+  return {
+    silencio: `Casi no te oí${en}. Acércate un poco al micrófono, sin cantar más fuerte.`,
+    'octava-abajo': `Cantaste la nota correcta, pero una octava más grave${en}.`,
+    'octava-arriba': `Cantaste la nota correcta, pero una octava más aguda${en}.`,
+    principal: `Te fuiste con la voz principal${en}. Vuelve a oír solo tu línea antes de repetir.`,
+    inestable: `Llegas a la nota, pero se te mueve${en}. Canta más suave y con aire parejo.`,
+    bajo: `Quedaste un poco bajo${en}. Piensa la nota antes de cantarla, sin empujar.`,
+    alto: `Quedaste un poco alto${en}. Afloja el volumen y escucha antes de entrar.`,
+  }[causa] || 'Afinado de principio a fin.';
+}
+
+// Un paso se supera con 4 logros en los últimos 5 intentos.
+function registrar(prog = {}, ok) {
+  const hist = [...(prog.hist || []), ok ? 1 : 0].slice(-5);
+  return { hist, superado: prog.superado || hist.reduce((a, b) => a + b, 0) >= 4 };
+}
+const pasoActual = (pasos = {}) => PASOS.find(p => !pasos[p.id]?.superado) || PASOS[PASOS.length - 1];
+
+// ---------- Vocalizaciones por tipo ----------
+const TIPOS_EJ = [['respiracion', 'Respiración'], ['tono', 'Tono'], ['articulacion', 'Articulación'], ['pecho', 'Voz de pecho'], ['cabeza', 'Voz de cabeza'], ['mixta', 'Voz mixta'], ['rango', 'Rango'], ['agilidad', 'Agilidad'], ['escalas', 'Escalas'], ['oido', 'Percepción auditiva']];
+const MODOS = { mayor: [0, 2, 4, 5, 7, 9, 11], menor: [0, 2, 3, 5, 7, 8, 10], pmayor: [0, 2, 4, 7, 9], pmenor: [0, 3, 5, 7, 10] };
+const gradoEn = (g, modo) => { const e = MODOS[modo]; return 12 * Math.floor(g / e.length) + e[mod(g, e.length)]; };
+// respira: [qué, segundos]. patron: [grado, tiempos]. liso: se desliza entre notas.
+// libre: muy rápido o deslizado para calificar nota por nota; se muestra el trazo y ya.
+const VOCALIZOS = [
+  { id: 'cuatro-ocho', cat: 'respiracion', titulo: 'Cuatro y ocho', objetivo: 'Hombros sueltos y una salida de aire pareja.', texto: 'Toma aire en 4 tiempos y suéltalo en 8 con una «s» pareja.', respira: [['Toma', 4], ['Suelta', 8]], veces: 3 },
+  { id: 'siseo', cat: 'respiracion', titulo: 'Siseo largo', objetivo: 'Repartir el aire para que alcance hasta el final.', texto: 'La «s» debe sonar igual de fuerte al principio y al final. Si te mareas, para y respira normal.', respira: [['Toma', 4], ['Suelta', 14], ['Descansa', 4]], veces: 3 },
+  { id: 'soplos', cat: 'respiracion', titulo: 'Soplos cortos', objetivo: 'Sentir cómo trabaja el abdomen.', texto: 'Seis «s» cortas y separadas. El abdomen rebota y el pecho queda quieto.', respira: [['Toma', 3], ...Array.from({ length: 6 }, () => [['Ss', 0.45], ['·', 0.45]]).flat(), ['Descansa', 2]], veces: 4 },
+  { id: 'pausas', cat: 'respiracion', titulo: 'Suelta y espera', objetivo: 'Controlar el aire sin apretar la garganta.', texto: 'En la espera deja la garganta abierta, como en un suspiro detenido.', respira: [['Toma', 4], ['Suelta', 3], ['Espera', 2], ['Suelta', 3], ['Espera', 2], ['Suelta', 3], ['Descansa', 3]], veces: 2 },
+  { id: 'boca', cat: 'tono', titulo: 'Boca cerrada', objetivo: 'Despertar la voz sin esfuerzo.', texto: 'Con «mm», suave. Busca un cosquilleo en labios y nariz.', silabas: 'mm', patron: '4 3 2 1 0:2', pulso: 0.55, veces: 6 },
+  { id: 'trino', cat: 'tono', titulo: 'Trino de labios', objetivo: 'Unir graves y agudos sin apretar.', texto: 'Con «brr», deslizando sin cortes. Si el trino se para, afloja los labios.', silabas: 'brr', patron: '0:2 4:2 0', pulso: 0.7, veces: 6, liso: true, libre: true },
+  { id: 'nam', cat: 'tono', titulo: 'Ñam que baja', objetivo: 'Un sonido claro y adelante.', texto: 'Exagera un poco la «ñ», como saboreando algo, y conserva ese brillo en la «a».', silabas: 'ñam', patron: '4 3 2 1 0:2', pulso: 0.6, veces: 5 },
+  { id: 'mua', cat: 'tono', titulo: 'Mua en arco', objetivo: 'Pasar de la «m» a la vocal sin perder vibración.', texto: 'Abre la boca hacia abajo y deja la lengua quieta.', silabas: 'mua', patron: '0 2 4 2 0:2', pulso: 0.6, veces: 5 },
+  { id: 'nota-larga', cat: 'tono', titulo: 'Nota larga', objetivo: 'Mantener el mismo color de principio a fin.', texto: 'Una sola «o» por nota. Empieza suave y no la empujes al final.', silabas: 'o', patron: '0:4', pulso: 1, veces: 5 },
+  { id: 'vocales', cat: 'articulacion', titulo: 'Cinco vocales', objetivo: 'Cambiar de vocal sin que se mueva la nota.', texto: 'Mueve los labios y deja quieta la mandíbula.', silabas: 'ma me mi mo mu', patron: '0 0 0 0 0:2', pulso: 0.6, veces: 5 },
+  { id: 'consonantes', cat: 'articulacion', titulo: 'Ta que ti', objetivo: 'Consonantes rápidas y claras, sin golpear la garganta.', texto: 'La punta de la lengua hace el trabajo. El aire no se corta.', silabas: 'ta que ti co tu', patron: '0 1 2 1 0:2', pulso: 0.5, veces: 5 },
+  { id: 'bla', cat: 'articulacion', titulo: 'Bla ble bli', objetivo: 'Soltar labios y lengua.', texto: 'Dilo primero hablado. Luego cántalo con la misma claridad.', silabas: 'bla ble bli blo blu blo bla', patron: '0 1 2 3 2 1 0:2', pulso: 0.45, veces: 5 },
+  { id: 'octava', cat: 'rango', titulo: 'Subir por escalones', objetivo: 'Llegar a la octava sin cargar peso.', texto: 'La nota más alta va igual de suave que la primera. Si aprieta, detente ahí.', silabas: 'gu', patron: '0 2 4 7 4 2 0:2', pulso: 0.5, veces: 4 },
+  { id: 'salto', cat: 'rango', titulo: 'Salto de octava', objetivo: 'Cambiar de registro sin quiebre.', texto: 'Piensa la nota alta antes de saltar y no subas el mentón.', silabas: 'ne', patron: '0:2 7 7 4 2 0:2', pulso: 0.55, veces: 4 },
+  { id: 'sirena', cat: 'rango', titulo: 'Sirena', objetivo: 'Recorrer la voz completa sin escalones.', texto: 'Con «u», como una sirena lejana. Muy suave.', silabas: 'u', patron: '0:3 7:3 0', pulso: 0.7, veces: 4, liso: true, libre: true },
+  { id: 'nu', cat: 'agilidad', titulo: 'Escala con «nu»', objetivo: 'Pasar por tu zona media con ligereza.', texto: 'Volumen de conversación. Si una nota aprieta, no la cantes.', silabas: 'nu', patron: '0 1 2 3 4 3 2 1 0:2', pulso: 0.42, veces: 7 },
+  { id: 'tres', cat: 'agilidad', titulo: 'Vueltas de tres', objetivo: 'Mover la voz rápido y sin tensión.', texto: 'Ligero, casi riendo. Si se emborrona, piensa cada nota por separado.', silabas: 'a', patron: '0 1 2 1 0 1 2 1 0:3', pulso: 0.24, veces: 6, libre: true },
+  { id: 'escalera', cat: 'agilidad', titulo: 'Escalera doble', objetivo: 'Precisión cuando la melodía va y vuelve.', texto: 'Marca apenas la primera de cada tres notas.', silabas: 'a', patron: '0 1 2 1 2 3 2 3 4 3 2 1 0:3', pulso: 0.26, veces: 5, libre: true },
+  { id: 'arpegio', cat: 'agilidad', titulo: 'Arpegio ligero', objetivo: 'Saltar entre notas del acorde sin arrastrar.', texto: 'Cae en el centro de cada nota, sin deslizar.', silabas: 'la', patron: '0 2 4 2 0 2 4 2 0:2', pulso: 0.4, veces: 5 },
+  { id: 'mayor-sube', cat: 'escalas', titulo: 'Mayor hacia arriba', objetivo: 'Fijar la escala mayor en el oído.', texto: 'Cuida la séptima nota: suele quedar baja.', silabas: 'na', patron: '0 1 2 3 4 5 6 7:2', pulso: 0.5, veces: 3 },
+  { id: 'mayor-baja', cat: 'escalas', titulo: 'Mayor hacia abajo', objetivo: 'Bajar sin que se caiga la afinación.', texto: 'Al bajar, piensa que cada paso es más chico de lo que parece.', silabas: 'na', patron: '7 6 5 4 3 2 1 0:2', pulso: 0.5, veces: 3 },
+  { id: 'menor-sube', cat: 'escalas', titulo: 'Menor hacia arriba', objetivo: 'Reconocer el color menor.', texto: 'La tercera nota es la que cambia el ánimo: escúchala bien.', silabas: 'na', patron: '0 1 2 3 4 5 6 7:2', pulso: 0.5, veces: 3, modo: 'menor' },
+  { id: 'menor-baja', cat: 'escalas', titulo: 'Menor hacia abajo', objetivo: 'Afinar la sexta y la tercera menores.', texto: 'Canta suave y deja que cada nota suene completa.', silabas: 'na', patron: '7 6 5 4 3 2 1 0:2', pulso: 0.5, veces: 3, modo: 'menor' },
+  { id: 'pent-mayor', cat: 'escalas', titulo: 'Pentatónica mayor', objetivo: 'La base de muchos adornos en pop y góspel.', texto: 'Cinco notas, sube y baja sin prisa.', silabas: 'na', patron: '0 1 2 3 4 5 4 3 2 1 0:2', pulso: 0.48, veces: 3, modo: 'pmayor' },
+  { id: 'pent-menor', cat: 'escalas', titulo: 'Pentatónica menor', objetivo: 'La base de muchos adornos en rock y blues.', texto: 'Cinco notas, sube y baja sin prisa.', silabas: 'na', patron: '0 1 2 3 4 5 4 3 2 1 0:2', pulso: 0.48, veces: 3, modo: 'pmenor' },
+  // Registros. "zona" ubica el ejercicio respecto a la zona de cambio de cada persona.
+  { id: 'hey', cat: 'pecho', zona: 'pecho', titulo: 'Llamar a alguien', objetivo: 'Partir de tu voz hablada, sin fabricar un sonido.', texto: 'Di «ey» como si llamaras a alguien cerca. Luego canta igual, sin empujar.', revisa: '¿Sonó como cuando hablas con ganas?', silabas: 'ey', patron: '0 0 0 0:2', pulso: 0.7, veces: 4 },
+  { id: 'da', cat: 'pecho', zona: 'pecho', titulo: 'Tres notas firmes', objetivo: 'Un sonido lleno a volumen normal.', texto: 'Con «da», cada nota empieza clara y sin golpe en la garganta.', revisa: 'Pon la mano en el pecho: ¿sentiste vibrar?', silabas: 'da', patron: '0 1 2 1 0:2', pulso: 0.55, veces: 5 },
+  { id: 'ya-baja', cat: 'pecho', zona: 'pecho', titulo: 'Ya que baja', objetivo: 'Ganar cuerpo en los graves sin hundir la voz.', texto: 'Baja con «ya» y deja que el sonido se asiente solo. No bajes el mentón.', revisa: '¿La última nota salió fácil, sin aire de más?', silabas: 'ya', patron: '4 3 2 1 0:2', pulso: 0.55, veces: 4 },
+  { id: 'pecho-larga', cat: 'pecho', zona: 'pecho', titulo: 'Nota con cuerpo', objetivo: 'Sostener un sonido lleno con aire parejo.', texto: 'Una «a» por nota, a volumen de conversación. Si raspa, baja el volumen.', revisa: '¿Terminaste con la garganta suelta?', silabas: 'a', patron: '0:3', pulso: 1, veces: 4 },
+  { id: 'buho', cat: 'cabeza', zona: 'cabeza', titulo: 'Búho', objetivo: 'Encontrar la voz de cabeza sin esfuerzo.', texto: 'Con «hu», como un búho: entra suave arriba y deslízate hacia abajo.', revisa: '¿Salió liviano, sin apretar el cuello?', silabas: 'hu', patron: '4:2 0:2', pulso: 0.7, veces: 4, liso: true, libre: true },
+  { id: 'u-baja', cat: 'cabeza', zona: 'cabeza', titulo: 'U que baja', objetivo: 'Llevar la ligereza de arriba hacia abajo.', texto: 'Con «u» pequeña y suave. No dejes que la voz engorde al bajar.', revisa: '¿Se mantuvo igual de liviana hasta el final?', silabas: 'u', patron: '4 3 2 1 0:2', pulso: 0.6, veces: 4 },
+  { id: 'lu', cat: 'cabeza', zona: 'cabeza', titulo: 'Lu suave', objetivo: 'Moverte arriba con precisión.', texto: 'Con «lu», casi como un arrullo. Labios sueltos y mentón quieto.', revisa: '¿Pudiste hacerlo sin subir el volumen?', silabas: 'lu', patron: '0 1 2 1 0:2', pulso: 0.55, veces: 5 },
+  { id: 'hilo', cat: 'cabeza', zona: 'cabeza', titulo: 'Hilo de voz', objetivo: 'Afinar y sostener sin peso.', texto: 'Una «u» larga y fina, sin que se escape el aire.', revisa: '¿Sonó clara o con mucho aire?', silabas: 'u', patron: '0:3', pulso: 1, veces: 4 },
+  { id: 'nei', cat: 'mixta', zona: 'mixta', titulo: 'Nei burlón', objetivo: 'Juntar claridad y ligereza en la zona de cambio.', texto: 'Con «nei», un poco burlón y poco volumen. Ese brillo ayuda a no empujar.', revisa: '¿Pasaste sin un salto brusco de sonido?', silabas: 'nei', patron: '0 2 4 2 0:2', pulso: 0.55, veces: 5 },
+  { id: 'gug', cat: 'mixta', zona: 'mixta', titulo: 'Gug por la escala', objetivo: 'Cruzar la zona de cambio con la garganta estable.', texto: 'Con «gug». La «g» ordena el sonido y la «u» evita que grites.', revisa: '¿El volumen fue parecido en todas las notas?', silabas: 'gug', patron: '0 1 2 3 4 3 2 1 0:2', pulso: 0.45, veces: 5 },
+  { id: 'dos-voces', cat: 'mixta', zona: 'mixta', titulo: 'Una nota, dos colores', objetivo: 'Pasar de liviano a lleno sin mover la nota.', texto: 'Empieza con «u» suave y abre a «o» y «a», sin subir de golpe el volumen.', revisa: '¿El cambio de color fue gradual?', silabas: 'u o a', patron: '0:2 0:2 0:2', pulso: 0.65, veces: 5 },
+  { id: 'puente', cat: 'mixta', zona: 'mixta', titulo: 'Puente hacia abajo', objetivo: 'Conectar cabeza y pecho sin escalón.', texto: 'Deslízate de arriba abajo con «u» y ve abriendo a «o». Muy suave al cruzar.', revisa: '¿En qué nota sentiste el cambio? Esa es tu zona de paso.', silabas: 'u-o', patron: '4:3 0:2', pulso: 0.7, veces: 4, liso: true, libre: true },
+  // Percepción: suena el acorde, se calla y la persona canta sus notas (0, 1, 2 = fundamental, tercera, quinta).
+  { id: 'triada-guia', cat: 'oido', titulo: 'Tríada con ayuda', objetivo: 'Aprender cómo suenan las tres notas de un acorde.', texto: 'Suena el acorde y luego sus notas, una por una. Repítelas: fundamental, tercera y quinta.', acorde: ['mayor'], canta: [0, 1, 2], ayuda: true },
+  { id: 'triada-mayor', cat: 'oido', titulo: 'Tríada mayor', objetivo: 'Separar de oído las notas de un acorde mayor.', texto: 'Solo suena el acorde. Cántalo desarmado: fundamental, tercera y quinta.', acorde: ['mayor'], canta: [0, 1, 2] },
+  { id: 'triada-menor', cat: 'oido', titulo: 'Tríada menor', objetivo: 'Oír la tercera menor dentro del acorde.', texto: 'Igual que la mayor, pero la tercera queda medio tono más abajo.', acorde: ['menor'], canta: [0, 1, 2] },
+  { id: 'mayor-menor', cat: 'oido', titulo: '¿Mayor o menor?', objetivo: 'Reconocer el color del acorde y cantarlo.', texto: 'No te digo cuál es. Canta la tríada y al final te cuento.', acorde: ['mayor', 'menor'], canta: [0, 1, 2] },
+  { id: 'triada-baja', cat: 'oido', titulo: 'Tríada desde arriba', objetivo: 'Encontrar primero la quinta.', texto: 'Suena el acorde y lo cantas bajando: quinta, tercera y fundamental.', acorde: ['mayor', 'menor'], canta: [2, 1, 0] },
+  { id: 'solo-tercera', cat: 'oido', titulo: 'Solo la tercera', objetivo: 'Hallar la nota que da el color, clave para armonizar.', texto: 'Suena el acorde y cantas una sola nota: la tercera.', acorde: ['mayor', 'menor'], canta: [1] },
+  { id: 'fundamental', cat: 'oido', titulo: 'Busca la fundamental', objetivo: 'Oír la base aunque no sea la nota más grave.', texto: 'El acorde suena en otro orden. Canta la nota que lo sostiene.', acorde: ['mayor', 'menor'], canta: [0], invertido: true },
+  { id: 'cuatro-colores', cat: 'oido', titulo: 'Cuatro colores', objetivo: 'Distinguir mayor, menor, disminuido y aumentado.', texto: 'Es el más difícil. Escucha sobre todo si la quinta suena estable, apretada o abierta.', acorde: ['mayor', 'menor', 'disminuido', 'aumentado'], canta: [0, 1, 2] },
+];
+const ACORDES = { mayor: [0, 4, 7], menor: [0, 3, 7], disminuido: [0, 3, 6], aumentado: [0, 4, 8] };
+const NOTAS_ACORDE = ['fundamental', 'tercera', 'quinta'];
+
+// Nota aproximada donde la voz suele pasar de pecho a cabeza. La persona puede corregirla.
+const cambioDe = r => r.cambio ?? (r.low < 50 ? Math.round(59 + Math.max(0, Math.min(3, (r.low - 40) * 3 / 8))) : 65);
+// La voz de cabeza suele llegar más arriba que el rango cómodo, que casi siempre se mide en pecho.
+const cabezaDe = r => r.cabeza ?? Math.max(Math.min(r.high, cambioDe(r) + 12), cambioDe(r) + 9);
+function ventana(tipo, rango) {
+  const c = cambioDe(rango), z = zona(rango);
+  if (tipo === 'pecho') return { low: rango.low, high: Math.min(z.high, c) };
+  if (tipo === 'cabeza') return { low: c, high: cabezaDe(rango) };
+  const alto = Math.min(rango.high, c + 5);
+  if (tipo === 'mixta') return { low: Math.max(rango.low, alto - 12), high: alto };
+}
+function crearOido(v, rango, rnd) {
+  const segunda = [], acordes = [], respuestas = [], clics = [], tipos = []; let t = 0, antes = null;
+  const alto = Math.max(...v.acorde.map(a => ACORDES[a][2])), z = [zona(rango), rango].find(r => r.high - r.low >= alto);
+  if (!z) return null;
+  for (let i = 0; i < 4; i++) {
+    const tipo = v.acorde[Math.floor(rnd() * v.acorde.length)], f = ACORDES[tipo], op = z.high - alto - z.low + 1;
+    let b; for (let q = 0; q < 9; q++) { b = z.low + Math.floor(rnd() * op); if (b !== antes || op === 1) break; } antes = b;
+    const inv = v.invertido ? 1 + Math.floor(rnd() * 2) : 0, son = f.map((x, k) => b + x + (k < inv ? 12 : 0));
+    tipos.push(tipo); acordes.push({ notas: son, m: b, t, d: 2.2, bajo: !inv }); t += 2.5;
+    if (v.ayuda) { f.forEach((x, k) => { respuestas.push({ m: b + x, t: t + k * 0.8, d: 0.75, silaba: String(2 * k + 1) }); }); t += 2.8; }
+    clics.push(t, t + 0.6); t += 1.2;
+    v.canta.forEach(k => { segunda.push({ m: b + f[k], t, d: 1.5, silaba: String(2 * k + 1), k, ronda: i, tipo }); t += 1.5; });
+    t += 0.3;
+    v.canta.forEach((k, q) => respuestas.push({ m: b + f[k], t: t + q * 0.5, d: 0.48, silaba: String(2 * k + 1), fin: true, tipo })); t += v.canta.length * 0.5 + 1;
+  }
+  return { ...v, oido: true, octava: true, segunda, principal: [], acordes, respuestas, clics, tipos, dur: t, tol: 50 };
+}
+// Repite el patrón subiendo por semitonos y vuelve. Si no cabe en el rango, devuelve null.
+function crearVocalizo(id, rango, rnd = Math.random) {
+  const v = VOCALIZOS.find(x => x.id === id);
+  if (v.acorde) return crearOido(v, rango, rnd);
+  if (v.respira) {
+    const tramos = []; let t = 0;
+    for (let i = 0; i < v.veces; i++) v.respira.forEach(([que, d]) => { tramos.push({ que, t, d }); t += d; });
+    return { ...v, tramos, segunda: [], principal: [], acordes: [], dur: t };
+  }
+  const pat = m(v.patron), gs = pat.map(([g]) => gradoEn(g, v.modo || 'mayor')), alto = Math.max(...gs), sil = v.silabas.split(' ');
+  const z = (v.zona ? [ventana(v.zona, rango)] : [zona(rango), rango]).find(r => r.high - r.low >= alto);
+  if (!z) return null;
+  const tope = z.high - alto, cima = Math.min(tope, z.low + Math.ceil(v.veces / 2)), segunda = [], acordes = [];
+  let t = 0;
+  for (let i = 0; i < v.veces; i++) {
+    const vaiven = Math.min(i, v.veces - 1 - i);
+    // Pecho: baja hacia los graves. Cabeza y mixta: parten del centro de su zona.
+    const ton = v.zona === 'pecho' ? Math.max(z.low, tope - 2 - vaiven) : v.zona ? Math.min(tope, z.low + Math.floor((tope - z.low) / 3) + vaiven) : Math.min(cima, z.low + Math.min(i, v.veces - 1 - i) + (v.veces > 4 ? 0 : Math.max(0, Math.floor((tope - z.low) / 3))));
+    acordes.push({ m: ton, t, menor: /menor$/.test(v.modo || '') }); t += 1.4;
+    pat.forEach(([, d], k) => {
+      const n = { m: ton + gs[k], t, d: d * v.pulso, silaba: sil[k % sil.length] };
+      if (v.liso && k + 1 < pat.length) n.hasta = ton + gs[k + 1];
+      segunda.push(n); t += n.d;
+    });
+    t += 1.2;
+  }
+  return { ...v, segunda, principal: [], acordes, dur: t, tol: 45 };
+}
+const CALENTAMIENTO = ['cuatro-ocho', 'boca', 'trino', 'nu'];
+
+if (typeof module !== 'undefined') module.exports = { NOMBRES, aHz, aMidi, nombreNota, grado, zona, NIVELES, PASOS, PIEZAS, BAJAS, ALTAS, crearEjercicio, evaluar, registrar, pasoActual, crearVocalizo, cambioDe, cabezaDe, ventana, ACORDES, VOCALIZOS, CALENTAMIENTO, TIPOS_EJ, suavizar, mediana, RANGO_MINIMO };

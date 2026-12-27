@@ -1,0 +1,48 @@
+// node pruebas/prueba.js
+const M = require('../js/musica.js'), T = require('../js/tono.js'), A = require('assert');
+let n = 0; const ok = (c, m) => { A(c, m); n++; };
+// Afinación: voz con armónicos, ruido y fundamental débil
+let peor = 0;
+for (const sr of [44100, 48000]) for (let m = 36; m <= 84; m++) for (const c of [-30, 0, 17]) {
+  const hz = M.aHz(m + c / 100), b = new Float32Array(4096);
+  for (let i = 0; i < 4096; i++) { let s = 0; for (let k = 1; k < 9; k++) s += Math.sin(2 * Math.PI * hz * k * i / sr + k) * (k === 1 ? .4 : 1 / k); b[i] = .1 * s + .008 * (Math.random() - .5); }
+  const d = T.detectarTono(b, sr); ok(d, `sin tono ${m}`);
+  const err = Math.abs(M.aMidi(d) - m - c / 100) * 100; peor = Math.max(peor, err); ok(err < 6, `error ${err} en ${m} ${sr}`);
+}
+console.log('peor error de afinación (centésimas):', peor.toFixed(2));
+ok(T.detectarTono(new Float32Array(4096), 48000) === null);
+let falsos = 0; for (let r = 0; r < 100; r++) falsos += T.detectarTono(Float32Array.from({ length: 4096 }, () => .2 * (Math.random() - .5)), 48000) ? 1 : 0;
+ok(falsos < 5, 'ruido tomado como nota: ' + falsos);
+// Ejercicios: nunca salen del rango y respetan el intervalo
+for (let low = 36; low <= 62; low++) for (let s = 7; s <= 30; s++) for (const p of M.PASOS) for (let r = 0; r < 12; r++) {
+  const e = M.crearEjercicio(p.id, { low, high: low + s }); ok(e, `sin ejercicio ${p.id} ${low}+${s}`);
+  ok(e.segunda.every(x => x.m >= low && x.m <= low + s), 'fuera de rango');
+  if (e.nivel === 3) e.segunda.forEach((x, i) => ok((e.paso < '3.3' ? [3, 4] : [8, 9]).includes(Math.abs(x.m - e.principal[i].m)), 'intervalo'));
+  if (e.nivel === 4) { ok(e.segunda.length === e.principal.length); e.segunda.forEach((x, i) => { ok(x.t === e.principal[i].t); ok([0, 3, 4, 5, 7, 8, 9].includes(Math.abs(x.m - e.principal[i].m)), e.nombre + ' disonancia'); }); }
+}
+for (let low = 36; low <= 62; low++) for (let s = 7; s <= 30; s++) for (const v of M.VOCALIZOS) {
+  const c = M.crearVocalizo(v.id, { low, high: low + s });
+  if (!c) { ok((s < 12 || v.zona) && !M.CALENTAMIENTO.includes(v.id), 'no cabe ' + v.id); continue; }
+  if (v.zona === 'pecho') c.segunda.forEach(x => ok(x.m <= M.cambioDe({ low }), 'pecho muy arriba'));
+  if (v.zona === 'cabeza') c.segunda.forEach(x => ok(x.m >= M.cambioDe({ low }), 'cabeza muy abajo'));
+  if (c.oido) c.segunda.forEach(x => { const q = c.acordes[x.ronda]; ok(x.m === q.m + M.ACORDES[x.tipo][x.k] && q.notas.some(y => (y - x.m) % 12 === 0), 'acorde'); });
+  c.segunda.forEach(x => ok(x.m >= low && x.m <= (v.zona === 'cabeza' ? M.cabezaDe({ low, high: low + s }) : low + s), 'vocalizo fuera ' + v.id));
+}
+console.log('duraciones (s):', M.VOCALIZOS.map(v => v.id + ' ' + M.crearVocalizo(v.id, { low: 48, high: 67 })?.dur.toFixed(0)).join(', '));
+// Evaluación
+const canta = (e, f, ret = 0) => { const q = []; for (let t = 0; t < e.dur + .4; t += .02) { const x = e.segunda.find(x => t - ret >= x.t && t - ret < x.t + x.d); q.push({ t, m: x ? f(x, t) : null }); } return M.evaluar(e, q); };
+for (const p of M.PASOS) for (let r = 0; r < 20; r++) {
+  const e = M.crearEjercicio(p.id, { low: 45, high: 67 });
+  ok(canta(e, x => x.m).logrado); ok(canta(e, x => x.m, .25).logrado, 'retraso ' + p.id);
+  ok(canta(e, (x, t) => x.m + .5 * Math.sin(35 * t)).logrado, 'vibrato ' + p.id);
+  ok(!canta(e, x => x.m - .6).logrado); ok(canta(e, x => x.m - .6).consejo.includes('bajo'));
+  ok(canta(e, x => x.m - 12).consejo.includes('grave')); ok(canta(e, () => null).consejo.includes('oí'));
+  if (e.nivel === 3) { const q = canta(e, x => e.principal[e.segunda.indexOf(x)].m); ok(!q.logrado && q.consejo.includes('principal')); }
+}
+for (const v of M.VOCALIZOS.filter(v => v.acorde)) for (let r = 0; r < 20; r++) {
+  const e = M.crearVocalizo(v.id, { low: 45, high: 67 }); ok(canta(e, x => x.m).logrado); ok(canta(e, x => x.m - 12).logrado, 'otra octava'); ok(!canta(e, x => x.m + 1).logrado);
+  if (v.id === 'triada-menor') ok(canta(e, x => x.m + (x.k === 1 ? 1 : 0)).consejo.includes('era menor'));
+}
+for (const [n, low, high] of [['Bajo', 40, 60], ['Barítono', 43, 64], ['Tenor', 48, 67], ['Contralto', 53, 72], ['Mezzo', 57, 76], ['Soprano', 60, 79]]) console.log(n, 'cambio', M.nombreNota(M.cambioDe({ low })), '| no caben:', M.VOCALIZOS.filter(v => !M.crearVocalizo(v.id, { low, high })).map(v => v.id).join(', ') || 'ninguno');
+let p; [1, 1, 0, 1].forEach(x => p = M.registrar(p, x)); ok(!p.superado); p = M.registrar(p, 1); ok(p.superado);
+console.log(n, 'comprobaciones correctas');
