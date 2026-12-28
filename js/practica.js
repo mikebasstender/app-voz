@@ -4,6 +4,7 @@ const RANGO_EJEMPLO = { low: 48, high: 69 };
 const pasoDe = id => PASOS.find(p => p.id === id);
 const CAL = { id: 'calentar', cat: 'calentar', titulo: 'Calentamiento completo', objetivo: 'Preparar la voz antes de cantar, en unos tres minutos.', texto: 'Respiración, boca cerrada, trino de labios y escala, seguidos y suaves.' };
 function itemDe(id) {
+  if (!id) return null;
   if (id === 'calentar') return CAL;
   const p = pasoDe(id);
   if (p) return { id, cat: 'nivel', tipo: `${p.nivel > 4 ? 'Terceras' : 'Segundas'} voces, nivel ${p.nivel}`, titulo: p.titulo, objetivo: p.teoria, texto: p.texto };
@@ -139,18 +140,25 @@ $('d-ficha').addEventListener('close', () => { callarFicha(); S.luego = null; pi
 let pantalla = null;
 $('fi-ir').onclick = () => {
   callarFicha();
+  arrancar();
+};
+// Antes de medir el rango se calienta con notas medias.
+const rangoPractica = () => conRango() ? yo() : rangoBase(yo().voz);
+function arrancar() {
   S.cola = S.item.id === 'calentar' ? [...CALENTAMIENTO] : [];
   S.deCal = S.cola.length > 0; S.hechos = 0;
-  if (S.deCal) S.ej = crear(S.cola.shift(), yo());
+  if (S.deCal) S.ej = crear(S.cola.shift(), rangoPractica());
   S.visto = false; $('d-play').showModal(); hoja(); empezar();
-};
+}
+// Calienta y al terminar ofrece un solo botón, que sigue con lo que la persona estaba haciendo.
+function calentarY(texto, f) { S.item = CAL; S.tras = [texto, f]; arrancar(); }
 function hoja(titulo, texto, botones = []) {
   const h = $('pl-hoja'); h.hidden = !titulo; h.replaceChildren();
   if (titulo) { h.append(el('h2', { textContent: titulo }), el('p', { textContent: texto || '' }), ...botones.map(([t, f, fuerte]) => el('button', { textContent: t, onclick: f, className: 'ancho' + (fuerte ? ' fuerte' : '') }))); h.querySelector('button')?.focus(); }
   $('pl-p').hidden = !!titulo;
 }
 const salir = () => $('d-play').close();
-$('d-play').addEventListener('close', () => { parar(); Audio_.cerrarMicro(); if (Audio_.ctx?.state === 'suspended') Audio_.ctx.resume(); if ($('d-ficha').open) abrirFicha(S.item.id); });
+$('d-play').addEventListener('close', () => { S.tras = null; parar(); Audio_.cerrarMicro(); if (Audio_.ctx?.state === 'suspended') Audio_.ctx.resume(); if ($('d-ficha').open) abrirFicha(S.item.id); });
 function parar() {
   if (!S.corre) return;
   cancelAnimationFrame(S.corre.raf); Audio_.callar();
@@ -266,24 +274,29 @@ function correr(c) {
 function terminar() {
   const p = yo(), id = S.item.id;
   if (S.deCal) {
-    if (S.cola.length) { S.ej = crear(S.cola.shift(), p); S.visto = false; return empezar(); }
-    p.calento = Date.now(); p.molestia = null; guardar(); diE('');
+    if (S.cola.length) { S.ej = crear(S.cola.shift(), rangoPractica()); S.visto = false; return empezar(); }
+    p.calento = Date.now(); p.molestia = null; marcar('calentar'); guardar(); diE('');
+    if (S.tras) { const [tx, f] = S.tras; return hoja('Voz lista', 'Muy bien. Toma un poco de agua.', [[tx, () => { salir(); f(); }, true]]); }
     // Vuelve al ejercicio que la persona iba a hacer, si venía de uno.
-    const sig = S.luego && itemDe(S.luego); S.luego = null;
+    const sig = itemDe(S.luego || pendienteHoy()); S.luego = null;
     return hoja('Voz lista', 'Ya puedes practicar.', [...(sig ? [[`Seguir con «${sig.titulo}»`, () => { salir(); abrirFicha(sig.id); }, true]] : []), ['Salir', () => { salir(); $('d-ficha').close(); }]]);
   }
   const otra = ['Repetir', empezar], fuera = ['Salir', salir]; diE('');
-  p.hechos = p.hechos || {}; p.hechos[id] = (p.hechos[id] || 0) + 1; guardar();
-  if (S.ej.tramos) return hoja('Hecho', 'Fíjate si los hombros siguen sueltos.', [otra, fuera]);
-  if (S.ej.libre) return hoja('Hecho', 'Este va muy rápido o deslizado para calificar cada nota. Guíate por el trazo: que siga la forma sin escalones ni tirones.' + (S.item.revisa ? ` Yo no puedo medir el registro. Revísate: ${S.item.revisa}` : ''), [otra, fuera]);
+  p.hechos = p.hechos || {}; p.hechos[id] = (p.hechos[id] || 0) + 1;
+  // Si es parte del plan de hoy, ofrece el paso siguiente.
+  const delPlan = marcar(id), prox = delPlan && itemDe(pendienteHoy()); guardar();
+  const seguir = fuerte => prox ? [[`Seguir con «${prox.titulo}»`, () => { salir(); abrirFicha(prox.id); }, fuerte]] : [];
+  const cierre = delPlan && !prox ? ' Terminaste tu plan de hoy.' : '';
+  if (S.ej.tramos) return hoja('Hecho', 'Fíjate si los hombros siguen sueltos.' + cierre, [...seguir(true), otra, fuera]);
+  if (S.ej.libre) return hoja('Hecho', 'Este va muy rápido o deslizado para calificar cada nota. Guíate por el trazo: que siga la forma sin escalones ni tirones.' + (S.item.revisa ? ` Yo no puedo medir el registro. Revísate: ${S.item.revisa}` : '') + cierre, [...seguir(true), otra, fuera]);
   const r = S.res = evaluar(S.ej, S.cuadros); let sube = false;
   if (!S.libre) { p.pasos = p.pasos || {}; const antes = p.pasos[id]?.superado; p.pasos[id] = registrar(p.pasos[id], r.logrado); guardar(); sube = !antes && p.pasos[id].superado; }
   const bot = [], sig = pasoDe(id) && PASOS[PASOS.indexOf(pasoDe(id)) + 1];
-  if (sube && sig) bot.push([`Seguir con «${sig.titulo}»`, () => { salir(); abrirFicha(sig.id); }, true]);
-  if (pasoDe(id)) bot.push(['Siguiente ejercicio', () => { S.ej = crear(id, p, S.ej.clave); empezar(); }, r.logrado && !sube]);
+  if (delPlan) bot.push(...seguir(r.logrado)); else if (sube && sig) bot.push([`Seguir con «${sig.titulo}»`, () => { salir(); abrirFicha(sig.id); }, true]);
+  if (pasoDe(id)) bot.push(['Siguiente ejercicio', () => { S.ej = crear(id, p, S.ej.clave); empezar(); }, r.logrado && !sube && !prox]);
   bot.push([...otra, !r.logrado], fuera);
   const rev = S.item.revisa ? ` Yo solo mido la nota, no el registro. Revísate: ${S.item.revisa}` : '';
-  let tx = `${r.consejo}${rev}${S.libre ? ' Este intento no cuenta.' : ''}`;
+  let tx = `${r.consejo}${rev}${S.libre ? ' Este intento no cuenta.' : ''}${cierre}`;
   if (sube) tx = `Superaste «${S.item.titulo}». ${tx}`;
   S.desde = S.desde || Date.now();
   if (Date.now() - S.desde > 15 * 60e3) { S.desde = 0; tx += ' Llevas 15 minutos cantando: descansa cinco y toma agua.'; }

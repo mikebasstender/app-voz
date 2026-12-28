@@ -194,11 +194,43 @@ const pruebas = {
       const cod = await p.evaluate(() => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(yo()))))); await p.evaluate(() => { datos.perfiles = []; }); await p.fill('#vo-codigo', cod); await p.click('#vo-pegar'); malo(await p.evaluate(() => yo().medido.tipo === 'Barítono'), 'el código pierde el tipo');
     }));
   },
+  // Inicio guiado completo, plan de hoy y perfiles que ya existían.
+  async guia() {
+    const malo = (c, m) => { if (!c) errores.push(m); };
+    const t = p => p.txt('#gu-t'), op = (p, x) => p.click(`#gu-c button:has-text("${x}")`), pie = (p, x) => p.click(`#gu-pie button:has-text("${x}")`);
+    const crea = async p => { await p.fill('#vo-nombre', 'Ana'); await p.click('#vo-nuevo button'); await p.waitForTimeout(350); };
+    const sinCalor = { ...perfil.perfiles[0], calento: 0 };
+    await Promise.all([
+      ...[[390, 844, 'light', 'Mujer', 'Aprender desde cero', 55, 76, 65, ['Contralto', 'Mezzosoprano', 'Soprano']], [1280, 800, 'dark', 'Hombre', 'Preparar un examen', 41, 81, 62, ['Bajo', 'Barítono', 'Tenor']], [360, 640, 'light', 'Mujer', 'Hacer segundas', 57, 77, 65, ['Contralto', 'Mezzosoprano', 'Soprano']]].map(async ([w, h, esquema, quien, meta, low, high, cambio, tipos]) => {
+        const p = await abrir(w, h, { esquema, datos: null }), foto = async n => { await p.waitForTimeout(300); await p.cabe(`guia ${w} ${n}`); await p.foto(`guia-${w}-${n}`); };
+        await crea(p); malo(/hombre o mujer/.test(await t(p)), 'primera pregunta'); await foto('1'); await op(p, quien); await foto('2'); await op(p, meta); await foto('3'); malo(/Calienta/.test(await t(p)), 'calentar antes');
+        await pie(p, 'Empezar a calentar'); await p.waitForTimeout(1500); await p.foto(`guia-${w}-3b`);
+        for (let i = 0; i < 4; i++) { await p.waitForFunction(() => S.corre?.ini != null || !$('pl-sal').hidden); malo(await p.evaluate(m => S.ej.segunda.every(n => m ? n.m >= 54 && n.m <= 70 : n.m >= 46 && n.m <= 62), quien === 'Mujer'), 'calentamiento fuera de la voz'); await p.evaluate(() => { parar(); terminar(); }); }
+        await p.click('#pl-hoja button:has-text("Seguir")'); await p.waitForTimeout(300); malo(/dos notas/.test(await t(p)), 'rango después de calentar'); await foto('4');
+        await pie(p, 'Empezar'); for (const x of [low, high]) { await p.waitForFunction(k => buscando?.k === k, x === low ? 'low' : 'high'); await p.evaluate(x => voz(x), x); } await p.waitForFunction(() => !$('d-rango').open, null, { timeout: 12000 }); await p.waitForTimeout(300);
+        malo(/Dónde cambia/.test(await t(p)), 'zona de cambio'); malo(await p.locator('#gu-pie button').first().isDisabled(), 'sin elegir'); await p.click(`#gu-piano [data-n="${cambio}"]`); await p.waitForTimeout(300); malo(await p.evaluate(() => Audio_.bus?.nodos.length > 0), 'piano mudo'); await foto('5'); await pie(p, 'Cambia en');
+        await foto('6'); console.log(w, quien, await p.innerText('#gu-c .ficha')); malo(await p.evaluate(([l, h, c]) => yo().low === l && yo().high === h && yo().cambio === c, [low, high, cambio]), 'no guardó');
+        await pie(p, 'Ver mi plan'); await foto('7'); await p.evaluate(() => scrollTo(0, 9999)); await p.foto(`guia-${w}-8`); malo(await p.locator('.plan li').count() >= 5 && await p.locator('.plan .ya').count() >= 1, 'plan');
+        const antes = await p.evaluate(() => pendienteHoy()); await p.click('button.carta'); malo(await p.evaluate(() => S.item.id) === antes, 'la carta no es lo que sigue');
+        await p.click('#fi-ir'); await p.waitForFunction(() => S.corre); await p.evaluate(() => { parar(); S.cuadros = []; terminar(); }); await foto('9'); console.log(w, await p.innerText('#pl-hoja')); await p.click('#pl-hoja button:has-text("Seguir con")'); await p.waitForTimeout(300); malo(await p.evaluate(() => S.item.id) === await p.evaluate(() => pendienteHoy()) && await p.evaluate(() => S.item.id) !== antes, 'no sigue el plan'); await p.keyboard.press('Escape');
+        await p.evaluate(() => { sesionHoy().ids.forEach(marcar); guardar(); pintar(); scrollTo(0, 0); }); await foto('10'); malo(/completo/.test(await p.txt('#pt-x')), 'fin del plan');
+        await p.click('a[href="#perfil"]:visible'); await p.waitForTimeout(300); await p.locator('#vo-cambio').scrollIntoViewIfNeeded(); await foto('perfil'); malo((await p.locator('#vo-tipos button span').allTextContents()).join() === tipos.join(), 'tipos'); await p.click(`#vo-piano [data-n="${cambio + 2}"]`); await p.click('#vo-usar'); malo(await p.evaluate(c => yo().cambio === c + 2, cambio), 'piano del perfil');
+        const cod = await p.evaluate(() => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(yo()))))), q = await p.evaluate(() => [yo().voz, yo().objetivo].join()); await p.evaluate(() => { datos.perfiles = []; }); await p.fill('#vo-codigo', cod); await p.click('#vo-pegar'); malo(await p.evaluate(() => [yo().voz, yo().objetivo].join()) === q, 'el código pierde el objetivo');
+      }),
+      // Sin poder cantar: rango provisional y recordatorio.
+      (async () => { const p = await abrir(390, 844, { datos: null }); await crea(p); await op(p, 'Prefiero no decirlo'); await p.waitForTimeout(200); await op(p, 'Más bien grave'); await op(p, 'Aumentar'); await pie(p, 'Ya calenté'); await pie(p, 'Ahora no puedo'); await p.foto('guia-prov'); await pie(p, 'Ver mi plan'); malo(/Mide tu rango/.test(await p.txt('#pt-guia')), 'recordatorio'); await p.click('#pt-guia'); malo(/dos notas/.test(await t(p)), 'retoma'); })(),
+      // Quien ya usaba la app conserva todo; sin objetivo ve lo de siempre y una invitación.
+      (async () => { const p = await abrir(390, 844, { datos: { ...perfil, perfiles: [{ ...sinCalor, tipo: 'Tenor', medido: { low: 48, high: 69, tipo: 'Tenor' } }] } }); malo(await p.locator('#pt-plan').isHidden(), 'plan sin objetivo'); await p.foto('guia-antiguo'); const antes = await p.evaluate(() => JSON.stringify([yo().low, yo().high, yo().pasos, yo().tipo]));
+        await p.click('#pt-guia'); await op(p, 'Hombre'); await op(p, 'Preparar'); malo(/listo/.test(await t(p)), 'pide de más'); await pie(p, 'Ver mi plan'); malo(await p.evaluate(() => JSON.stringify([yo().low, yo().high, yo().pasos, yo().tipo])) === antes, 'cambió lo guardado'); await p.reload(); malo(await p.evaluate(() => faltanHoy().length === 5), 'plan tras recargar');
+        await p.click('a.yo'); await p.click('#vo-detectar'); malo(/calienta/.test(await p.txt('#vo-aviso')), 'no pide calentar'); await p.click('#vo-aviso button >> nth=0'); await p.waitForTimeout(500); malo(await p.evaluate(() => S.deCal && $('d-play').open), 'no calienta'); })(),
+    ]);
+  },
   async pantallas() {
     const n = await abrir(390, 844, { datos: null }); await n.foto('nuevo'); await n.fill('#vo-nombre', '<b>Ana</b>'); await n.click('#vo-nuevo button');
-    await n.click('#vo-detectar'); for (const x of [50, 69]) { await n.evaluate(x => voz(x), x); await n.waitForTimeout(3600); } await n.waitForFunction(() => !document.getElementById('d-rango').open);
+    await n.click('#d-guia [data-cerrar]'); await n.waitForTimeout(300); await n.click('#vo-detectar'); await n.click('#vo-aviso button:has-text("Ya calenté")'); await n.evaluate(() => { yo().calento = 0; }); for (const x of [50, 69]) { await n.evaluate(x => voz(x), x); await n.waitForTimeout(3600); } await n.waitForFunction(() => !document.getElementById('d-rango').open);
     console.log('rango:', await n.txt('#vo-low'), await n.txt('#vo-high'));
-    // Quien no estudia segundas no las ve fuera de su apartado.
+    // Quien no estudia segundas no las ve fuera de su apartado, salvo como objetivo para elegir.
+    await n.evaluate(() => { $('vo-meta').querySelector('[value=segundas]').textContent = ''; });
     await n.click('a.yo'); const ve = async s => /segundas voces|terceras|sextas/i.test(await n.innerText(s)); const fuera = [];
     for (const v of ['parati', 'ejercicios', 'perfil']) { await n.ir(v); if (v === 'parati') for (let i = 0; i < 8; i++) { if (await ve('#v-parati')) fuera.push(v); await n.click('#pt-saltar'); } else if (await ve('#v-' + v)) fuera.push(v); }
     console.log('segundas fuera de su apartado:', fuera); if (fuera.length) errores.push('segundas mezcladas');
