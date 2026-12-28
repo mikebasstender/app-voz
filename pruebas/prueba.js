@@ -77,5 +77,13 @@ for (const meta of M.METAS) for (const [t, low, high] of [...M.TIPOS, ['corto', 
   for (; d < 120 && !M.planDe(p).completo; d++) { const s = M.sesionDe(p); ok(s[0] === 'calentar' && s.length >= 2 && new Set(s).size === s.length, 'sesión ' + meta.id); s.slice(1).forEach(id => { p.hechos[id] = (p.hechos[id] || 0) + 1; p.pasos[id] = M.registrar(p.pasos[id], true); }); }
   ok(M.planDe(p).completo, 'no termina ' + meta.id + ' ' + t); if (t === 'Tenor') console.log(meta.id, d, 'días como mínimo;', M.planDe(p).etapas.map(e => e.ids.length + '/' + meta.etapas.find(x => x.titulo === e.titulo).ids.length).join(' '));
 }
+// Ejemplos cantados: uno por paso, con una sílaba por nota, dentro de lo que canta la voz y con acordes completos.
+const cx = require('vm').createContext({}), lee = f => require('fs').readFileSync(__dirname + '/../js/' + f, 'utf8').replace(/^if \(typeof module.*$/m, ''); require('vm').runInContext(lee('musica.js') + lee('ejemplos.js') + ';globalThis.R = Object.keys(EJEMPLOS).map(ejemploDe); globalThis.X = EJEMPLOS;', cx);
+ok(cx.R.length === M.PASOS.length + 1 && M.PASOS.every(p => cx.X[p.id]), 'falta un ejemplo');
+for (const e of cx.R) {
+  const suena = (l, x) => l.find(n => n.t <= x + .01 && n.t + n.d > x + .01);
+  for (const k of ['p', 'o', 'tu']) { if (e[k].length) ok(require('fs').existsSync(`${__dirname}/../audio/ejemplo/${e.id}-${k}.mp3`), 'sin grabar ' + e.id + k); e[k].forEach(n => ok(n.m >= 48 && n.m <= 76 && n.silaba !== '', 'ejemplo ' + e.id)); if (e[k].length && cx.X[e.id].letra) ok(e[k].every(n => n.silaba) && cx.X[e.id].letra[k].split(' ').length === e[k].length, 'letra ' + e.id + k); }
+  for (const n of e.tu) { const a = suena(e.p, n.t), b = suena(e.o, n.t); if (/^[56]/.test(e.id) && e.id !== '6.5') ok(triada([n.m, a.m, b.m]), 'acorde ' + e.id); else if (a && !b && !['2.4', '4.5'].includes(e.id)) ok([3, 4, 5, 7, 8, 9].includes(Math.abs(n.m - a.m)), 'distancia ' + e.id + ' ' + (n.m - a.m)); }
+}
 let p; [1, 1, 0, 1].forEach(x => p = M.registrar(p, x)); ok(!p.superado); p = M.registrar(p, 1); ok(p.superado);
 console.log(n, 'comprobaciones correctas');
