@@ -113,6 +113,13 @@ dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-hei
 .muestra .mini{max-width:300px;margin:auto}
 .muestra em{font-style:normal;display:inline-flex;gap:8px;align-items:center;margin-top:16px}.muestra em svg{width:16px;height:16px}
 .muestra:disabled{opacity:1}.muestra:disabled em{display:none}
+.ejemplo{background:var(--caja);border-radius:22px;padding:18px 18px 16px;margin:16px 0 14px;text-align:center;max-width:520px;margin-inline:auto}#sg-ej .ejemplo{margin-inline:0}
+.ejemplo .mini{max-width:420px;margin:6px auto}.ejemplo line{transition:opacity .2s}.ejemplo .raya{stroke:var(--suave);stroke-width:1.5}
+.mini[data-suena=p] line:not(.pri,.raya),.mini[data-suena=o] line:not(.otra,.raya),.mini[data-suena=tu] :is(.pri,.otra){opacity:.15}
+.ejemplo .que{min-height:4.6em;margin:4px 0 10px;display:grid;place-items:center}
+.ejemplo .oir{display:inline-flex;gap:8px;align-items:center;background:var(--ink);color:var(--bg);border:0;border-radius:99px;padding:12px 22px;font-weight:600}.ejemplo .oir svg{width:15px;height:15px}
+.partes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}.partes:empty{display:none}.partes button{display:inline-flex;gap:5px;align-items:center}.partes button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.partes i{width:12px;height:12px;border-radius:9px;background:var(--ink)}.partes [aria-pressed=true] i{box-shadow:0 0 0 1.5px var(--bg)}.partes .v-p{background:#ff8fab}.partes .v-o{background:#ffd23f}
 .ficha{margin:0;border:1.5px solid var(--linea);border-radius:22px;padding:4px 20px 18px}
 .ficha dt{color:var(--suave);font-weight:600;font-size:14px;margin-top:14px}.ficha dd{margin:2px 0 0}
 .hist{display:flex;gap:7px;justify-content:center;align-items:center;margin-top:18px;color:var(--suave);font-size:14px}

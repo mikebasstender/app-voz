@@ -4,7 +4,7 @@ let vista = null;
 function ir() {
   let v = { hoy: 'parati', calentar: 'ejercicios', voz: 'perfil' }[location.hash.slice(1)] || location.hash.slice(1);
   if (!VISTAS.includes(v)) v = datos.perfiles.length ? 'parati' : 'perfil';
-  if (vista && vista !== v) { pararAfinador(); buscando = null; Audio_.cerrarMicro(); if (Audio_.ctx) Audio_.callar(); $('d-rango').close(); }
+  if (vista && vista !== v) { pararAfinador(); callarFicha(); buscando = null; Audio_.cerrarMicro(); if (Audio_.ctx) Audio_.callar(); $('d-rango').close(); }
   vista = v;
   VISTAS.forEach(x => { $('v-' + x).hidden = x !== v; });
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -68,6 +68,7 @@ function verSegundas() {
   $('sg-sigue').replaceChildren(el('span', { className: 'tipo', textContent: hechos === PASOS.length ? 'Recorrido completo' : hechos ? `${hechos} de ${PASOS.length} pasos superados` : `${PASOS.length} pasos en ${NIVELES.length} niveles` }),
     el('span', { className: 'dibujo' }, mini(formaDe(act.id), 200, 60)), el('b', { textContent: `${empezoSegundas() ? 'Seguir con' : 'Empezar por'} «${act.titulo}»` }));
   $('sg-sigue').onclick = () => abrirFicha(act.id);
+  if (!$('sg-ej').firstChild) $('sg-ej').append(reproductor('intro', x => aviso('sg-aviso', x)));
   $('sg-niveles').replaceChildren(...NIVELES.flatMap((n, i) => [...(n.voces === 3 && !NIVELES[i - 1].voces ? [el('h2', { className: 'parte', textContent: 'Terceras voces' }), el('p', { className: 'bajada', textContent: 'Ahora suenan dos voces además de la tuya. Conviene llegar aquí con las terceras y sextas seguras.' })] : []), ...grupo(`Nivel ${n.n}: ${n.titulo}`, n.idea, PASOS.filter(q => q.nivel === n.n).map(q => q.id))]));
 }
 
@@ -315,13 +316,13 @@ $('vo-borrar').onclick = () => {
 };
 
 // ---------- Arranque ----------
-const alto = () => { pararAfinador(); buscando = null; $('d-rango').close(); if (S.corre) { parar(); hoja('Se detuvo', 'La práctica se corta si sales de la app o se pierde el micrófono.', [['Empezar otra vez', empezar, true], ['Salir', salir]]); } if (C.f) { suena(false); C.mic = false; mandos(); } Audio_.cerrarMicro(); pintar(); };
+const alto = () => { pararAfinador(); callarEjemplo(); buscando = null; $('d-rango').close(); if (S.corre) { parar(); hoja('Se detuvo', 'La práctica se corta si sales de la app o se pierde el micrófono.', [['Empezar otra vez', empezar, true], ['Salir', salir]]); } if (C.f) { suena(false); C.mic = false; mandos(); } Audio_.cerrarMicro(); pintar(); };
 addEventListener('micro-perdido', alto);
 addEventListener('audio-trabado', () => { const e = mensajeMicro({ name: 'AudioTrabado' }); alto(); if ($('d-guia').open) return aviso('gu-aviso', e); if (vista === 'afinador') aviso('af-aviso', e); if (vista === 'perfil') aviso('vo-aviso', e); });
 // Al crear el audio de nuevo, su reloj empieza en cero.
 addEventListener('audio-nuevo', () => { F.cuadros = []; F.tramo = []; F.mudo = 0; if (buscando) buscando.u = []; if (C.motor) { const f = C.f; C.motor.cerrar(); C.motor = null; abrirCancion(f); } });
 addEventListener('hashchange', ir);
-document.addEventListener('visibilitychange', () => { if (document.hidden && (S.corre || F.on || buscando || (C.f && C.mic))) alto(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && (S.corre || ejSuena || F.on || buscando || (C.f && C.mic))) alto(); });
 addEventListener('resize', () => { if (vista === 'afinador' && !F.on) dibAfinador(0); if (C.f && !C.suena) dibCancion(); });
 const lista = d => { ir(); if (d?.nombre) $('vo-nombre').value = d.nombre; };
 window.claude?.hot?.snapshot?.(() => ({ nombre: $('vo-nombre').value }));

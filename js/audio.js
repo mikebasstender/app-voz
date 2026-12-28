@@ -214,6 +214,17 @@ const Audio_ = {
     s.connect(g); g.connect(bus.g); s.start(a, Math.max(0, VOCES_ANTES - (t - a) * v.ritmo)); if (d != null) s.stop(t + d + 0.05);
     bus.nodos.push(s);
   },
+  // Una frase de los ejemplos a dos y tres voces (js/ejemplos.js). t es cuando cae la primera vocal.
+  async traerFrase(id) {
+    const u = `audio/ejemplo/${id}.mp3?v=${EJEMPLOS_V}`;
+    return Promise.race([this._voces[u] ||= fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(x => new OfflineAudioContext(1, 1, 44100).decodeAudioData(x)).catch(() => { delete this._voces[u]; return null; }), new Promise(r => setTimeout(r, 8000, null))]);
+  },
+  frase(b, t, lado = 0, vol = 0.85) {
+    const { ctx, bus } = this, s = ctx.createBufferSource(), g = ctx.createGain(), a = Math.max(ctx.currentTime, t - VOCES_ANTES); let q = g;
+    s.buffer = b; g.gain.value = vol; s.connect(g);
+    if (ctx.createStereoPanner) { q = ctx.createStereoPanner(); q.pan.value = lado; g.connect(q); }
+    q.connect(bus.g); s.start(a, Math.max(0, VOCES_ANTES - (t - a))); bus.nodos.push(s);
+  },
   // Aire: una inspiración o una «s», hechas con ruido.
   aire(que, t, d) {
     const { ctx, bus } = this, n = Math.ceil(ctx.sampleRate * 2), b = this._ruido?.sampleRate === ctx.sampleRate ? this._ruido : (this._ruido = ctx.createBuffer(1, n, ctx.sampleRate));

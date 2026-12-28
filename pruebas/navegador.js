@@ -1,5 +1,5 @@
 // Pruebas en Chrome con un cantante simulado.
-// Uso: node pruebas/navegador.js <ejercicios|voces|canciones|pantallas|rango|congelado|muestra> <carpeta de capturas>
+// Uso: node pruebas/navegador.js <ejercicios|ejemplos|voces|canciones|pantallas|rango|congelado|muestra> <carpeta de capturas>
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..'), [, , cual, out] = process.argv;
 const perfil = { perfiles: [{ id: 'a1', nombre: 'Prueba', low: 48, high: 69, pasos: { '1.1': { hist: [1, 1, 0, 1, 1], superado: true } }, dias: {}, calento: Date.now() }], activo: 'a1', notas: 'do' };
@@ -110,8 +110,8 @@ const pruebas = {
     const fin = () => p.waitForFunction(() => !document.getElementById('pl-hoja').hidden, null, { timeout: 60000 }).then(async () => (await p.txt('#pl-hoja h2')) + ' | ' + (await p.txt('#pl-hoja p')));
     const abre = async (t, donde = 'ejercicios') => { await p.ir(donde); await p.click(`.tarjeta:has-text("${t}")`); };
     await abre('Terceras en melodía', 'segundas'); await p.cabe('ficha'); await p.foto('ficha');
-    await p.click('#fi-oir'); await p.waitForTimeout(300); console.log('escuchar:', await p.txt('#fi-ot'));
-    await p.evaluate(() => { window.fuga = true; }); await p.click('#fi-ir'); console.log('fuga:', await fin());
+    await p.click('#fi-ej .oir'); await p.waitForTimeout(700); console.log('escuchar:', await p.txt('#fi-ej .oir'));
+    await p.evaluate(() => { window.fuga = true; S.oyo = '3.2'; }); await p.click('#fi-ir'); console.log('fuga:', await fin());
     await p.evaluate(() => { window.fuga = false; cantar(0); }); await p.click('#pl-hoja button >> nth=0');
     await p.waitForFunction(() => S.cuadros.length > 60, null, { timeout: 20000 }); await p.foto('play-escucha');
     await p.click('#pl-p'); const a = await p.evaluate(() => Audio_.ahora); await p.waitForTimeout(700); console.log('pausa detiene el tiempo:', await p.evaluate(() => Audio_.ahora) - a < 0.05); await p.click('#pl-hoja button >> nth=0');
@@ -124,6 +124,38 @@ const pruebas = {
     await p.ir('afinador'); await p.click('#af-ir'); await p.evaluate(() => { clearInterval(iv); voz(57.05); }); await p.waitForTimeout(2300); console.log('afinador:', await p.txt('#af-n'), await p.txt('#af-e'), await p.txt('#af-f')); await p.cabe('afinador'); await p.foto('afinador');
     await p.ir('perfil'); await p.foto('perfil'); await p.cabe('perfil');
   },
+  // Ejemplos por partes: afinación y tiempo de cada grabación, el reproductor y la primera vuelta de la práctica.
+  async ejemplos() {
+    const malo = (c, m) => { if (!c) errores.push(m); };
+    const uno = async () => {
+      const p = await abrir(390, 844), r = await p.evaluate(async () => {
+        const out = [];
+        for (const id of Object.keys(EJEMPLOS)) { const e = ejemploDe(id); for (const k of ['p', 'o', 'tu']) if (e[k].length) {
+          const b = await Audio_.traerFrase(`${id}-${k}`), x = b.getChannelData(0), l = e[k], ini = l[0].t, w = [];
+          for (let s = 0; s < b.duration - 0.1; s += 0.01) { const hz = detectarTono(x.subarray(Math.round(s * 44100), Math.round(s * 44100) + 4096), 44100); w.push(hz ? aMidi(hz) : null); }
+          const en = s => w[Math.round((s + VOCES_ANTES - 0.046) * 100)], error = r => mediana(l.map(n => { const q = []; for (let s = n.t + n.d * 0.3; s < n.t + n.d * 0.85; s += 0.01) { const v = en(s - ini + r); if (v != null) q.push(v - n.m); } return q.length ? Math.abs(mediana(q)) * 100 : 999; }));
+          const notas = l.map(n => { const q = []; for (let s = n.t + n.d * 0.35; s < n.t + n.d * 0.85; s += 0.01) { const v = en(s - ini); if (v != null) q.push(v - n.m); } return q.length ? Math.round(mediana(q) * 100) : null; });
+          // Momento del cambio entre notas distintas, frente al escrito.
+          const cambios = l.slice(1).map((n, i) => { const a = l[i]; if (a.m === n.m || n.t - a.t - a.d > 0.05) return null; for (let s = n.t - 0.25; s < n.t + 0.25; s += 0.01) { const v = en(s - ini); if (v != null && Math.abs(v - n.m) < Math.abs(v - a.m) && Math.abs(v - n.m) < 0.6) return Math.round((s - n.t) * 1000); } return null; }).filter(v => v != null);
+          out.push({ id: `${id}-${k}`, notas, cambio: cambios.length ? mediana(cambios) : null });
+        } } return out;
+      });
+      const mal = r.filter(x => x.notas.some(v => v == null || Math.abs(v) > 35)); console.log(r.length, 'grabaciones; peor nota', Math.max(...r.flatMap(x => x.notas.map(v => Math.abs(v ?? 999)))), 'centésimas; cambios de nota (ms)', Math.min(...r.map(x => x.cambio ?? 0)), 'a', Math.max(...r.map(x => x.cambio ?? 0)));
+      mal.forEach(x => console.log('desafina', x.id, x.notas.join(' '))); malo(!mal.length, 'ejemplos desafinados'); console.log('cambios:', r.filter(x => x.cambio != null).map(x => x.id + ' ' + x.cambio).join(', ')); malo(r.every(x => x.cambio == null || Math.abs(x.cambio) < 110), 'ejemplos a destiempo');
+    };
+    const otro = async () => {
+      const p = await abrir(390, 844, { datos: { ...perfil, perfiles: [{ ...perfil.perfiles[0], pasos: {} }] } }); await p.ir('segundas'); await p.cabe('segundas'); const que = s => p.txt(s + ' .que'), dice = (s, x) => p.waitForFunction(([s, x]) => document.querySelector(s + ' .que').textContent.includes(x), [s, x], { timeout: 15000 });
+      await p.foto('ej-portada'); await p.click('#sg-ej .oir'); for (const x of ['1 de 3. La principal', '2 de 3. La segunda', '3 de 3']) { await dice('#sg-ej', x); await p.waitForTimeout(700); malo(await p.evaluate(() => Audio_.bus.nodos.length === 4), 'no canta'); await p.foto('ej-portada-' + x[0]); }
+      await p.click('#sg-ej .oir'); malo(await p.txt('#sg-ej .oir span') === 'Escuchar el ejemplo' && await p.evaluate(() => !Audio_.bus), 'no se detiene');
+      await p.click('#sg-ej .partes button >> nth=1'); await dice('#sg-ej', 'La segunda'); await p.click('.tarjeta:has-text("Terceras en melodía")'); malo(await p.evaluate(() => !ejSuena), 'sigue sonando'); await p.waitForTimeout(500); await p.cabe('ficha ej'); await p.foto('ej-ficha');
+      await p.click('#fi-ej .partes button >> nth=2'); await p.waitForFunction(() => S.oyo === '3.2', null, { timeout: 12000 }); await p.evaluate(() => { oido = 'ok'; cantar(0); }); await p.click('#fi-ir'); await p.waitForFunction(() => S.corre?.canta0, null, { timeout: 6000 }); malo(await p.evaluate(() => !S.corre.ejemplo), 'repite el ejemplo ya oído'); await p.evaluate(() => salir());
+      for (const id of ['6.3', '6.5']) { await p.evaluate(id => abrirFicha(id), id); await p.waitForTimeout(400); await p.foto(`ej-${id}-ficha`); await p.click('#fi-ir'); for (const n of id === '6.3' ? [1, 3, 4] : [4]) { await p.waitForFunction(n => document.getElementById('pl-e').textContent.includes(`${n} de 4`), n, { timeout: 40000 }); await p.waitForTimeout(2500); await p.cabe('ejemplo'); await p.foto(`ej-${id}-${n}`); } await p.click('#pl-sal'); await p.waitForFunction(() => S.corre?.canta0, null, { timeout: 6000 }); await p.waitForTimeout(900); console.log('tras saltar:', await p.txt('#pl-e')); malo(/tono/.test(await p.txt('#pl-e')), 'no pasa a la práctica'); await p.evaluate(() => salir()); await p.waitForTimeout(200); }
+      // Sin grabaciones, toca el piano.
+      await p.evaluate(() => { Audio_.traerFrase = async () => null; abrirFicha('4.2'); }); await p.click('#fi-ej .oir'); await dice('#fi-ej', 'La principal'); malo(await p.evaluate(() => Audio_.bus.nodos.length >= 60), 'sin reserva de piano');
+      const w = await abrir(1280, 800, { esquema: 'dark' }); await w.ir('segundas'); await w.cabe('pc'); await w.foto('ej-pc'); await w.evaluate(() => abrirFicha('5.1')); await w.waitForTimeout(500); await w.foto('ej-pc-ficha');
+    };
+    await Promise.all([uno(), otro()]);
+  },
   // Segundas y terceras voces: un cantante afinado logra cada paso y uno que se va con otra voz no.
   async voces() {
     const malo = (c, m) => { if (!c) errores.push(m); };
@@ -132,7 +164,7 @@ const pruebas = {
       await p.ir('segundas'); await p.click(`.tarjeta >> nth=${await p.evaluate(id => PASOS.findIndex(x => x.id === id), id)}`); await p.cabe('ficha ' + id); await p.foto(`voces-${cual}-ficha`);
       await p.evaluate(o => { cantar(0); if (o) { clearInterval(iv); window.iv = setInterval(() => { if (!window.voz) return; if (!S.corre?.canta0) return voz(null); const t = Audio_.ahora - S.corre.canta0, n = S.ej.otra.find(n => t >= n.t && t < n.t + n.d); voz(n ? n.m : null); }, 8); } }, cual === 'otra');
       await p.evaluate(() => { window.dichos = []; new MutationObserver(() => dichos.push(document.getElementById('pl-e').textContent)).observe(document.getElementById('pl-e'), { childList: true, characterData: true, subtree: true }); });
-      await p.click('#fi-ir'); await p.waitForTimeout(6500); await p.foto(`voces-${cual}-oye`);
+      await p.evaluate(id => { S.oyo = id; }, id); await p.click('#fi-ir'); await p.waitForTimeout(6500); await p.foto(`voces-${cual}-oye`);
       await p.waitForFunction(() => { const q = S.ej.segunda, n = q[Math.min(q.length - 1, 3)]; return S.cuadros.at(-1)?.t > n.t + n.d * 0.6; }, null, { timeout: 60000 }); await p.foto(`voces-${cual}-canta`); await p.cabe('práctica ' + id);
       await p.waitForFunction(() => !document.getElementById('pl-hoja').hidden, null, { timeout: 60000 });
       const h = await p.txt('#pl-hoja h2'), x = await p.txt('#pl-hoja p'); console.log(cual, h, '|', x, '|', await p.evaluate(() => S.ej.nombre + ' ~ ' + [...new Set(dichos)].filter(Boolean).slice(0, 9).join(' / ')));

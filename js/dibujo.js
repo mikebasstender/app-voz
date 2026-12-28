@@ -90,6 +90,7 @@ function mini(notas, ancho = 120, alto = 46) {
   if (!notas.length) return s;
   const t0 = Math.min(...notas.map(n => n.t)), t1 = Math.max(...notas.map(n => n.t + n.d)), ms = notas.flatMap(n => [n.m, n.hasta ?? n.m]), lo = Math.min(...ms), hi = Math.max(...ms);
   const uso = Math.min(ancho, Math.max(notas.length * 26, (t1 - t0) * 14)), x = t => (ancho - uso) / 2 + (t - t0) / (t1 - t0) * uso, paso = Math.min(4, (alto - 8) / Math.max(1, hi - lo)), y = m => alto / 2 + ((hi + lo) / 2 - m) * paso;
+  s.donde = x;
   for (const n of notas) {
     const l = document.createElementNS(NS, 'line');
     l.setAttribute('x1', x(n.t) + 2); l.setAttribute('x2', Math.max(x(n.t) + 2.5, x(n.t + n.d) - 3)); l.setAttribute('y1', y(n.m)); l.setAttribute('y2', y(n.hasta ?? n.m));

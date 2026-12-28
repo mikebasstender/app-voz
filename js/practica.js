@@ -15,7 +15,7 @@ const crear = (id, rango, antes) => pasoDe(id) ? crearEjercicio(id, rango, Math.
 // Lo que se dibuja en la tarjeta: solo la primera vuelta.
 function formaDe(id) {
   if (id === 'calentar') return [0, 1, 2, 3].map(i => ({ m: 60 + i * 2, t: i, d: 1 }));
-  if (pasoDe(id)) { let s = 7; const e = crearEjercicio(id, RANGO_EJEMPLO, () => (s = s * 16807 % 2147483647) / 2147483647), corte = e.nombre.startsWith('Canon') ? e.segunda[7].t + 1 : Infinity; return [...e.principal.map(n => ({ ...n, tipo: 'principal' })), ...e.otra.map(n => ({ ...n, tipo: 'otra' })), ...e.segunda].filter(n => n.t < corte); }
+  if (pasoDe(id)) { const e = ejemploDe(id), corte = e.nombre === 'Martinillo' ? e.tu[7].t + 1 : Infinity; return notasEjemplo(e).filter(n => n.t < corte); }
   const o = VOCALIZOS.find(v => v.id === id);
   if (o.acorde) { const f = ACORDES[o.acorde[o.acorde.length > 2 ? 2 : o.acorde.length - 1]]; return [...f.map(x => ({ m: 60 + x, t: 0, d: 1.6, tipo: 'principal' })), ...o.canta.map((k, i) => ({ m: 60 + f[k], t: 2 + i, d: 1 }))]; }
   const e = crearVocalizo(id, RANGO_EJEMPLO);
@@ -26,12 +26,15 @@ function formaDe(id) {
 // ---------- Ficha ----------
 function abrirFicha(id) {
   if (!conRango()) { location.hash = 'perfil'; return; }
-  if (S.item?.id !== id) S.ej = null;
+  callarFicha(); if (S.item?.id !== id) S.ej = null;
   S.item = itemDe(id); S.res = null;
   if (id !== 'calentar' && !S.ej) S.ej = crear(id, yo());
   const it = S.item, cabe = id === 'calentar' || S.ej, aire = S.ej?.tramos;
   $('fi-c').textContent = it.tipo || 'Calentamiento'; $('fi-t').textContent = it.titulo; $('fi-o').textContent = it.objetivo; $('fi-x').textContent = it.texto;
-  $('fi-m').replaceChildren(mini(formaDe(id), 200, 74));
+  // Segundas y terceras voces tienen su ejemplo por partes; los demás, una sola muestra.
+  const porPartes = !!pasoDe(id); $('fi-oir').hidden = porPartes; $('fi-ej').hidden = !porPartes;
+  $('fi-ej').replaceChildren(...(porPartes ? [reproductor(id, x => aviso('fi-aviso', x), () => { S.oyo = id; })] : []));
+  if (!porPartes) $('fi-m').replaceChildren(mini(formaDe(id), 200, 74));
   $('fi-oir').disabled = !cabe || id === 'calentar'; $('fi-ot').textContent = 'Escuchar';
   $('fi-aud').hidden = !!aire || !!S.ej?.oido || id === 'calentar' || pasoDe(id)?.nivel === 1;
   const h = yo().pasos?.[id]?.hist || [], cuenta = id !== 'calentar' && !aire && !S.ej?.libre;
@@ -122,18 +125,13 @@ $('fi-oir').onclick = async () => {
   if (!$('d-ficha').open) return;
   if (sonando) { sonando = 0; Audio_.callar(); $('fi-ot').textContent = 'Escuchar'; return; }
   const e = S.ej, mia = S.toque = (S.toque || 0) + 1; sonando = mia; $('fi-ot').textContent = 'Detener';
-  const d = e.nivel ? { dur: e.dur, vs: await vocesDe(e.segunda) } : await prepararMuestra(S.item.id, e);
+  const d = await prepararMuestra(S.item.id, e);
   if (sonando !== mia) return;
   const t0 = Audio_.ahora + 0.15;
-  Audio_.nuevoBus(); Audio_.separar = e.principal.length > 0;
-  if (e.nivel) {
-    e.principal.forEach(n => Audio_.nota(n.m, t0 + n.t, n.d * 0.97, 0.26));
-    e.otra?.forEach(n => Audio_.nota(n.m, t0 + n.t, n.d * 0.97, 0.22, 'otra'));
-    e.segunda.forEach((n, i) => d.vs ? Audio_.cantar(d.vs[i], t0 + n.t, n.d * 0.97) : Audio_.nota(n.m, t0 + n.t, n.d * 0.97, 0.32, 'guia', null, acento(e, n)));
-  } else sonarMuestra(d, t0);
+  Audio_.nuevoBus(); Audio_.separar = false; sonarMuestra(d, t0);
   setTimeout(() => { if (sonando === mia) { sonando = 0; $('fi-ot').textContent = 'Escuchar'; } }, d.dur * 1000 + 400);
 };
-const callarFicha = () => { if (sonando) { sonando = 0; Audio_.callar(); $('fi-ot').textContent = 'Escuchar'; } };
+const callarFicha = () => { callarEjemplo(); if (sonando) { sonando = 0; Audio_.callar(); $('fi-ot').textContent = 'Escuchar'; } };
 $('d-ficha').addEventListener('close', () => { callarFicha(); S.luego = null; pintar(); });
 
 // ---------- Práctica ----------
@@ -148,7 +146,7 @@ function arrancar() {
   S.cola = S.item.id === 'calentar' ? [...CALENTAMIENTO] : [];
   S.deCal = S.cola.length > 0; S.hechos = 0;
   if (S.deCal) S.ej = crear(S.cola.shift(), rangoPractica());
-  S.visto = false; $('d-play').showModal(); hoja(); empezar();
+  S.visto = !!pasoDe(S.item.id) && S.oyo === S.item.id; S.oyo = null; $('d-play').showModal(); hoja(); empezar();
 }
 // Calienta y al terminar ofrece un solo botón, que sigue con lo que la persona estaba haciendo.
 function calentarY(texto, f) { S.item = CAL; S.tras = [texto, f]; arrancar(); }
@@ -194,7 +192,8 @@ async function empezar() {
       }
     }
     diE(Audio_.teclas ? '' : 'Trayendo el piano…'); await Audio_.listo(); diE('');
-    // En segundas voces la muestra ya va dentro de cada ejercicio: «Escucha tu línea».
+    // En segundas voces, primero el ejemplo por partes; después cada ejercicio trae su propia línea.
+    if (S.ej.nivel && !S.visto) { await demostrarEjemplo(c, sigue, S.item.id); if (!sigue()) return; S.visto = c.vio = true; }
     if (S.ej.nivel) c.vs = S.ej.sinMuestra ? null : await vocesDe(S.ej.corta ? [{ ...S.ej.segunda[0], d: 1.8 }] : S.ej.segunda);
     else if (!S.visto) { if (!sigue()) return; await demostrar(c, sigue); if (sigue()) S.visto = c.vio = true; }
   } catch (e) { if (sigue()) { S.corre = null; diE(''); hoja(e.name === 'AudioTrabado' ? 'Sin sonido' : 'Sin micrófono', mensajeMicro(e), [['Probar otra vez', empezar, true], ['Salir', salir]]); } return; }
@@ -222,7 +221,7 @@ function correr(c) {
     if (espera) for (let i = 4; i > 0; i--) A.nota(88, t0 + tc + espera - i * e.pulso, 0.05, 0.1, 'clic');
     [[e.principal, 'voz', 1], [e.otra, 'otra', 0.85]].forEach(([l, tipo, f]) => l.forEach(n => { const v = (e.volP[0] + (e.volP[1] - e.volP[0]) * n.t / e.dur) * f; A.nota(n.m, t0 + tc + n.t, n.d * 0.97, v, tipo, null, 0.6 + 0.4 * v); }));
     if (e.guia) e.segunda.forEach(n => A.nota(n.m, t0 + tc + n.t, n.d * 0.97, e.guia, 'guia'));
-    dice = a => a < tm && e.acorde != null ? 'Este es el tono' : a < marcas[0] ? (e.nivel > 4 || e.nombre.includes('Canon') || PIEZAS.some(z => z.nombre === e.nombre) ? e.nombre : corta ? 'Escucha tu nota' : 'Escucha tu línea') : e.sinMuestra ? 'Escucha las dos voces' : 'Toma aire';
+    dice = a => a < tm && e.acorde != null ? (c.vio ? 'Ahora en tu tono' : 'Este es el tono') : a < marcas[0] ? (e.nivel > 4 || e.nombre.includes('Canon') || PIEZAS.some(z => z.nombre === e.nombre) ? e.nombre : corta ? 'Escucha tu nota' : 'Escucha tu línea') : e.sinMuestra ? 'Escucha las dos voces' : 'Toma aire';
   } else if (e.oido) {
     tc = 0.6;
     e.acordes.forEach(a => A.acordeOido(a, t0 + tc + a.t));
