@@ -34,7 +34,7 @@ const NIVELES = [
 const PASOS = [
   { id: '1.1', nivel: 1, titulo: 'Notas cortas', texto: 'Escucha la nota, respira y cántala tres segundos.', teoria: 'Escucha antes de cantar. Imagina la nota en silencio y entra justo ahí, sin subir deslizando.' },
   { id: '1.2', nivel: 1, titulo: 'Notas largas', texto: 'Igual que antes, pero sostenla seis segundos sin que baje.', teoria: 'Una nota larga suele bajar al final, cuando queda poco aire. Empieza con menos volumen y guarda aire para el cierre.' },
-  { id: '1.3', nivel: 1, titulo: 'Repite la melodía', texto: 'Escucha una melodía corta y cántala igual, tú solo.', teoria: 'Antes de armonizar hay que poder retener una línea. Escúchala completa y cántala por dentro una vez antes de abrir la boca.' },
+  { id: '1.3', nivel: 1, titulo: 'Repite la melodía', texto: 'Escucha una melodía corta y cántala igual, sin ayuda.', teoria: 'Antes de armonizar hay que poder retener una línea. Escúchala completa y cántala por dentro una vez antes de abrir la boca.' },
   { id: '2.1', nivel: 2, titulo: 'Quinta y cuarta por arriba', texto: 'Tu nota va por encima de la nota fija.', teoria: 'Una quinta son las dos primeras notas distintas de «Estrellita». Cuando está afinada, las dos voces suenan quietas, como una sola.' },
   { id: '2.2', nivel: 2, titulo: 'También por abajo', texto: 'Tu nota puede ir por encima o por debajo de la nota fija.', teoria: 'Hacer segunda no siempre es ir arriba. Por debajo cuesta más oírse, así que busca tu nota antes de entrar.' },
   { id: '2.3', nivel: 2, titulo: 'La otra voz se mueve', texto: 'Sostén una sola nota mientras la principal sube y baja.', teoria: 'El oído quiere seguir a lo que se mueve. Piensa que tu nota es el piso y que la otra voz camina encima.' },
@@ -45,16 +45,16 @@ const PASOS = [
   { id: '3.4', nivel: 3, titulo: 'Sextas en melodía', texto: 'La misma idea, ahora con melodías cortas.', teoria: 'Las sextas ayudan cuando la tercera queda muy aguda o muy grave para ti: el acorde es el mismo y cambia la altura.' },
   { id: '3.5', nivel: 3, titulo: 'De tercera a sexta', texto: 'La distancia cambia dentro de la misma melodía. A veces tú te quedas cerca y la principal se aleja.', teoria: 'Las buenas segundas no copian la forma de la principal. Cambian entre terceras y sextas para moverse poco y sonar naturales.' },
   { id: '3.6', nivel: 3, titulo: 'Terceras en tono menor', texto: 'Melodías cortas a una tercera, con color menor.', teoria: 'En tono menor cambian de lugar las terceras mayores y las menores. Oye primero el acorde y deja que ese color te guíe.' },
-  { id: '3.7', nivel: 3, titulo: 'Frases largas', texto: 'Dos frases seguidas a una tercera. Respira en la nota larga del medio.', teoria: 'Planea el aire: si llegas ahogado al final de la primera frase, la segunda empieza baja.' },
+  { id: '3.7', nivel: 3, titulo: 'Frases largas', texto: 'Dos frases seguidas a una tercera. Respira en la nota larga del medio.', teoria: 'Planea el aire: si llegas sin aire al final de la primera frase, la segunda empieza baja.' },
   { id: '4.1', nivel: 4, titulo: 'Principal suave', texto: 'La principal suena suave y tu voz te acompaña bajita.', teoria: 'Escucha a la principal como si fuera una base, y piensa en tu línea como si fuera la melodía.' },
   { id: '4.2', nivel: 4, titulo: 'Principal al medio', texto: 'La principal sube de volumen y ya no oyes tu guía.', teoria: 'Las notas de reposo son tu ancla. Si te pierdes, espera a la siguiente nota larga y vuelve a entrar.' },
   { id: '4.3', nivel: 4, titulo: 'Principal fuerte', texto: 'La principal empieza suave y termina fuerte. Quédate en tu línea.', teoria: 'Cuando la otra voz crece, dan ganas de cantar más fuerte. Quédate en tu volumen: subirlo suele desafinar y cansa.' },
-  { id: '4.4', nivel: 4, titulo: 'Entra a mitad', texto: 'La principal empieza sola y tú entras después. Los golpes te avisan.', teoria: 'Mientras esperas, canta tu primera nota por dentro. Así entras afinado y no buscándola.' },
+  { id: '4.4', nivel: 4, titulo: 'Entra a mitad', texto: 'La principal empieza sola y tú entras después. Los golpes te avisan.', teoria: 'Mientras esperas, canta tu primera nota por dentro. Así entras justo en ella y no buscándola.' },
   { id: '4.5', nivel: 4, titulo: 'Canon', texto: 'Cantas la misma melodía que la principal, pero empiezas más tarde.', teoria: 'En un canon cada voz es independiente. Es la mejor prueba de que sostienes tu línea y no sigues a la otra.' },
   { id: '5.1', nivel: 5, titulo: 'Completa el acorde', texto: 'Suenan dos voces y tú agregas la nota que falta. La principal va en rosa y la otra voz en amarillo.', teoria: 'Un acorde de tres voces tiene fundamental, tercera y quinta. Cuando la tuya cae en su sitio, el acorde se siente lleno y quieto.' },
   { id: '5.2', nivel: 5, titulo: 'Mayor o menor', texto: 'Igual que antes, pero el acorde puede ser mayor o menor.', teoria: 'Solo la tercera cambia entre mayor y menor. Si te toca esa nota, el color del acorde depende de ti.' },
   { id: '5.3', nivel: 5, titulo: 'Encuéntrala tú', texto: 'Suenan dos voces y tu nota no suena antes. La ves en pantalla: búscala de oído y entra.', teoria: 'Canta por dentro las dos notas que oyes y busca el hueco. En un ensayo real nadie te da tu nota.' },
-  { id: '5.4', nivel: 5, titulo: 'El acorde cambia', texto: 'Cuatro o cinco acordes seguidos, lentos. Tu voz se mueve lo menos posible.', teoria: 'Al cambiar de acorde, la tercera voz busca la nota más cercana. A veces ni se mueve: quedarte quieto también es cantar tu parte.' },
+  { id: '5.4', nivel: 5, titulo: 'El acorde cambia', texto: 'Cuatro o cinco acordes seguidos, lentos. Tu voz se mueve lo menos posible.', teoria: 'Al cambiar de acorde, la tercera voz busca la nota más cercana. A veces ni se mueve: quedarte en la misma nota también es cantar tu parte.' },
   { id: '6.1', nivel: 6, titulo: 'Tres voces, lento', texto: 'Tres notas lentas. Tú haces una de las dos voces que acompañan a la principal.', teoria: 'Escucha primero a la principal y luego el espacio que te deja la otra voz. Las tres deben oírse parejas.' },
   { id: '6.2', nivel: 6, titulo: 'Tres voces en melodía', texto: 'Melodías cortas a tres. Tu línea puede ser muy distinta de la principal.', teoria: 'La tercera voz suele repetir notas y dar saltos raros. Apréndela como una melodía propia, no como sombra de la principal.' },
   { id: '6.3', nivel: 6, titulo: 'Canciones a tres voces', texto: 'Canciones conocidas, con las otras voces suaves y tu guía bajita.', teoria: 'No subas el volumen para encontrarte. Si cantas suave oyes mejor las otras dos voces y afinas con ellas.' },
@@ -168,7 +168,7 @@ function intentar(pasoId, rango, rnd) {
   } else if (nivel === 2) {
     const quieta = sub === 3, mel = elegir(quieta ? SOBRE_QUIETA : SOBRE_FIJA, rnd), fija = [[quieta ? (sobre() ? 4 : -3) : (sobre() ? 0 : -7), mel.reduce((a, x) => a + x[1], 0)]];
     if (!(quieta ? armar(fija, mel) : armar(mel, fija))) return null;
-    e.nombre = quieta ? `Quieto por ${fija[0][0] > 0 ? 'arriba' : 'abajo'}` : 'Melodía sobre una nota fija';
+    e.nombre = quieta ? `Nota quieta por ${fija[0][0] > 0 ? 'arriba' : 'abajo'}` : 'Melodía sobre una nota fija';
   } else if (nivel === 3 && sub === 5) {
     const x = elegir(MIXTAS, rnd);
     if (!armar(x.s, x.p)) return null;
@@ -281,8 +281,8 @@ function consejo(notas) {
     principal: `Te fuiste con la voz principal${en}. Vuelve a oír solo tu línea antes de repetir.`,
     otra: `Te fuiste con la otra voz que acompaña${en}. Vuelve a oír solo tu línea antes de repetir.`,
     inestable: `Llegas a la nota, pero se te mueve${en}. Canta más suave y con aire parejo.`,
-    bajo: `Quedaste un poco bajo${en}. Piensa la nota antes de cantarla, sin empujar.`,
-    alto: `Quedaste un poco alto${en}. Afloja el volumen y escucha antes de entrar.`,
+    bajo: `Sonaste un poco bajo${en}. Piensa la nota antes de cantarla, sin empujar.`,
+    alto: `Sonaste un poco alto${en}. Afloja el volumen y escucha antes de entrar.`,
   }[causa] || 'Afinado de principio a fin.';
 }
 
@@ -390,7 +390,8 @@ const ACORDES = { mayor: [0, 4, 7], menor: [0, 3, 7], disminuido: [0, 3, 6], aum
 const NOTAS_ACORDE = ['fundamental', 'tercera', 'quinta'];
 
 // Nota aproximada donde la voz suele pasar de pecho a cabeza. La persona puede corregirla.
-const cambioDe = r => r.cambio ?? (r.low < 50 ? Math.round(59 + Math.max(0, Math.min(3, (r.low - 40) * 3 / 8))) : 65);
+const esAguda = r => r.voz ? r.voz === 'mujer' || r.voz === 'aguda' : r.low >= 50;
+const cambioDe = r => r.cambio ?? (!esAguda(r) ? Math.round(59 + Math.max(0, Math.min(3, (r.low - 40) * 3 / 8))) : 65);
 // La voz de cabeza suele llegar más arriba que el rango cómodo, que casi siempre se mide en pecho.
 const cabezaDe = r => r.cabeza ?? Math.max(Math.min(r.high, cambioDe(r) + 12), cambioDe(r) + 9);
 function ventana(tipo, rango) {
@@ -462,5 +463,58 @@ function crearMuestra(id, e, rango) {
   return { ...e, acordes: [e.acordes[0]], segunda, dur: u.t + u.d };
 }
 const CALENTAMIENTO = ['cuatro-ocho', 'boca', 'trino', 'nu'];
+// Para calentar antes de conocer el rango: notas medias que caben en casi cualquier voz.
+const rangoBase = voz => voz === 'mujer' || voz === 'aguda' ? { low: 54, high: 70, voz } : { low: 46, high: 62, voz };
 
-if (typeof module !== 'undefined') module.exports = { NOMBRES, aHz, aMidi, nombreNota, grado, zona, NIVELES, PASOS, PIEZAS, PROGRESIONES, TRES_SUELTAS, TRES_MELODIAS, BAJAS, ALTAS, crearEjercicio, evaluar, registrar, pasoActual, crearVocalizo, crearMuestra, cambioDe, cabezaDe, ventana, ACORDES, VOCALIZOS, CALENTAMIENTO, TIPOS_EJ, suavizar, mediana, RANGO_MINIMO };
+// ---------- Tipo de voz ----------
+// Nombre, grave y aguda cómodas, y dónde suele cambiar de pecho a cabeza.
+const TIPOS = [['Bajo', 40, 60, 57], ['Barítono', 43, 64, 59], ['Tenor', 48, 67, 62], ['Contralto', 53, 72, 67], ['Mezzosoprano', 57, 76, 65], ['Soprano', 60, 79, 63]];
+const tiposDe = r => esAguda(r) ? TIPOS.slice(3) : TIPOS.slice(0, 3);
+// Usa todo lo que se sabe: si es hombre o mujer, la nota grave, la aguda y la zona de cambio, si la
+// persona la buscó. En voces graves, una aguda muy por encima del cambio es voz de cabeza: no
+// distingue bien un bajo de un tenor, así que se compara una octava más arriba y pesa la mitad.
+function tipoDe(r) {
+  const aguda = esAguda(r), decabeza = !aguda && r.high > cambioDe(r) + 9;
+  const l = tiposDe(r).map(([n, a, b, c]) => [n, Math.abs(r.low - a) + (decabeza ? Math.abs(r.high - b - 12) / 2 : Math.abs(r.high - b)) + (r.cambio == null ? 0 : Math.min(6, Math.abs(r.cambio - c)) * (aguda ? 0.5 : 1.5))]).sort((x, y) => x[1] - y[1]);
+  return { tipo: l[0][0], cerca: l[1][1] - l[0][1] <= 2 ? l[1][0] : null };
+}
+
+// ---------- Plan según el objetivo ----------
+// Los ejercicios del calentamiento no se repiten aquí: ya abren cada sesión.
+const METAS = [
+  { id: 'cero', titulo: 'Aprender desde cero', texto: 'Cantar lo que te gusta, con calma y sin forzar.', etapas: [
+    { titulo: 'Respira y suelta la voz', ids: ['soplos', 'mua', 'hey', 'nam', 'nota-larga'] },
+    { titulo: 'Afina y pronuncia', ids: ['siseo', 'yam', 'vocales', 'da', 'mum', 'mayor-sube'] },
+    { titulo: 'Canta con soltura', ids: ['consonantes', 'lu', 'mom', 'arpegio', 'mayor-baja', 'triada-guia'] }] },
+  { id: 'rango', titulo: 'Aumentar mi rango', texto: 'Ganar notas arriba y abajo, poco a poco.', etapas: [
+    { titulo: 'Soltar sin peso', ids: ['soplos', 'mua', 'buho', 'ya-baja', 'mum'] },
+    { titulo: 'Unir pecho y cabeza', ids: ['siseo', 'u-baja', 'puente', 'nei', 'gug', 'da'] },
+    { titulo: 'Llegar más lejos', ids: ['sirena', 'octava', 'lu', 'salto', 'pecho-larga', 'i-alterna'] }] },
+  { id: 'examen', titulo: 'Preparar un examen o audición', texto: 'Escalas, oído y control. Compáralo con lo que pida tu escuela.', etapas: [
+    { titulo: 'Base segura', ids: ['siseo', 'nota-larga', 'vocales', 'mayor-sube', 'mayor-baja', 'triada-guia'] },
+    { titulo: 'Escalas y oído', ids: ['menor-sube', 'triada-mayor', 'arpegio', 'menor-baja', 'triada-menor', 'consonantes'] },
+    { titulo: 'Nivel de examen', ids: ['mayor-ancla', 'mayor-menor', 'menor-ancla', 'triada-baja', 'septima', 'fundamental'] }] },
+  { id: 'segundas', titulo: 'Hacer segundas voces', texto: 'Cantar otra línea sin irte con la principal.', etapas: [
+    { titulo: 'Iguala y sostén', ids: ['1.1', 'triada-guia', '1.2', 'mayor-sube', '1.3'] },
+    { titulo: 'Tu nota contra otra', ids: ['2.1', 'triada-mayor', '2.2', '2.3', '2.4'] },
+    { titulo: 'Terceras y sextas', ids: ['3.1', 'solo-tercera', '3.2', '3.3', '3.4', '3.5'] },
+    { titulo: 'Sostén la segunda', ids: ['4.1', '4.2', '4.3', '4.4', '4.5'] }] },
+];
+const cabeEn = (id, r) => !!(PASOS.some(p => p.id === id) ? crearEjercicio(id, r) : crearVocalizo(id, r));
+// Lo que se califica se da por listo al superarlo; lo que no se puede calificar, al hacerlo tres veces.
+const listoEnPlan = (p, id) => { const v = VOCALIZOS.find(x => x.id === id); return !!p.pasos?.[id]?.superado || (!!(v?.respira || v?.libre) && (p.hechos?.[id] || 0) >= 3); };
+// Cada etapa se cumple cuando falta un ejercicio o ninguno: uno difícil no detiene todo el plan.
+function planDe(p) {
+  const meta = METAS.find(x => x.id === p.objetivo); if (!meta) return null;
+  const etapas = meta.etapas.map(e => { const ids = e.ids.filter(id => cabeEn(id, p)), hechas = ids.filter(id => listoEnPlan(p, id)).length; return { titulo: e.titulo, ids, hechas, lista: hechas >= ids.length - 1 }; });
+  const i = etapas.findIndex(e => !e.lista);
+  return { meta, etapas, actual: i < 0 ? etapas.length - 1 : i, completo: i < 0 };
+}
+// Cuatro ejercicios de la etapa: primero lo pendiente, alternando para no repetir siempre lo mismo.
+function sesionDe(p) {
+  const pl = planDe(p), e = pl.etapas[pl.actual], peso = id => (listoEnPlan(p, id) ? 1000 : 0) + Math.floor((p.hechos?.[id] || 0) / 3);
+  const ids = [...e.ids].sort((a, b) => peso(a) - peso(b)).slice(0, 4);
+  return ['calentar', ...e.ids.filter(id => ids.includes(id))];
+}
+
+if (typeof module !== 'undefined') module.exports = { TIPOS, tipoDe, rangoBase, METAS, planDe, sesionDe, NOMBRES, aHz, aMidi, nombreNota, grado, zona, NIVELES, PASOS, PIEZAS, PROGRESIONES, TRES_SUELTAS, TRES_MELODIAS, BAJAS, ALTAS, crearEjercicio, evaluar, registrar, pasoActual, crearVocalizo, crearMuestra, cambioDe, cabezaDe, ventana, ACORDES, VOCALIZOS, CALENTAMIENTO, TIPOS_EJ, suavizar, mediana, RANGO_MINIMO };

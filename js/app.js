@@ -31,8 +31,9 @@ function seleccion() {
   return [...(calentoHoy() ? [] : ['calentar']), ...uno];
 }
 function verParaTi() {
-  const p = yo(); $('pt-x').textContent = p ? `Elegidos para la voz de ${p.nombre}` : 'Crea tu perfil y los ejercicios quedan a tu medida';
-  const ids = seleccion(), n = ids.length;
+  const p = yo(), hoy = verPlan();
+  $('pt-x').textContent = !p ? 'Crea tu perfil y los ejercicios quedan a tu medida' : hoy?.length ? `Plan de hoy de ${p.nombre}` : hoy ? 'Plan de hoy completo. Esto es extra, solo si tu voz sigue cómoda.' : `Elegidos para la voz de ${p.nombre}`;
+  const ids = hoy?.length ? hoy : seleccion(), n = ids.length;
   const cola = Array.from({ length: Math.min(4, n) }, (_, i) => itemDe(ids[(saltos + i) % n]));
   $('mazo').replaceChildren(...cola.reverse().map((it, j) => {
     const i = cola.length - 1 - j, b = el(i ? 'div' : 'button', { className: 'carta', onclick: i ? null : () => abrirFicha(it.id) }, el('span', { className: 'tipo', textContent: it.tipo || 'Calentamiento' }), i ? '' : el('span', { className: 'dibujo' }, mini(formaDe(it.id), 220, 90)), i ? '' : el('b', { textContent: it.titulo }));
@@ -72,16 +73,23 @@ function verSegundas() {
 
 // ---------- Afinador ----------
 const F = { raf: 0, on: false, cuadros: [], tramo: [], mudo: 0, centro: 60, ini: 0 };
-function verAfinador() {
-  const a = Math.min(yo()?.low ?? 48, 60), b = Math.max(yo()?.high ?? 72, a + 12), teclas = [];
-  for (let n = NOMBRES.c[a % 12].length > 1 ? a - 1 : a; n <= b; n++) {
-    const negra = NOMBRES.c[n % 12].length > 1;
-    const k = el('button', { className: negra ? 'negra' : '', textContent: nn(n, !negra), onclick: async () => {
-      try { await Audio_.listo(); aviso('af-aviso', ''); } catch (e) { aviso('af-aviso', mensajeMicro(e)); return; } Audio_.nuevoBus(); Audio_.separar = false; Audio_.nota(n, Audio_.ahora + 0.02, 1.4, 0.35, 'guia'); F.mudo = Audio_.ahora + 1.7;
+// Pianito que suena al tocarlo. zona(n) da el color de cada tecla.
+function piano(id, a, b, { avisa, zona, alTocar } = {}) {
+  const teclas = [], negra = n => NOMBRES.c[mod(n, 12)].length > 1;
+  for (let n = negra(a) ? a - 1 : a; n <= b; n++) {
+    const k = el('button', { type: 'button', className: [negra(n) ? 'negra' : '', zona?.(n) || ''].join(' ').trim(), textContent: nn(n, !negra(n)), onclick: async () => {
+      alTocar?.(n);
+      try { await Audio_.listo(); aviso(avisa, ''); } catch (e) { aviso(avisa, mensajeMicro(e)); return; } Audio_.nuevoBus(); Audio_.separar = false; Audio_.nota(n, Audio_.ahora + 0.02, 1.4, 0.35, 'guia'); F.mudo = Audio_.ahora + 1.7;
     } });
     k.dataset.n = n; teclas.push(k);
   }
-  $('teclado').replaceChildren(...teclas);
+  $(id).replaceChildren(...teclas);
+}
+const elegirTecla = (id, n) => document.querySelectorAll(`#${id} button`).forEach(k => k.setAttribute('aria-pressed', +k.dataset.n === n));
+const centrar = (id, n) => { const c = $(id), k = c.querySelector(`[data-n="${n}"]`); if (k) c.scrollLeft = k.offsetLeft - c.offsetLeft - c.clientWidth / 2 + k.offsetWidth / 2; };
+function verAfinador() {
+  const a = Math.min(yo()?.low ?? 48, 60);
+  piano('teclado', a, Math.max(yo()?.high ?? 72, a + 12), { avisa: 'af-aviso' });
   $('af-ir').textContent = F.on ? 'Apagar micrófono' : 'Encender micrófono';
   dibAfinador(0);
 }
@@ -127,7 +135,7 @@ async function alternarAfinador() {
       if (t - ult > 1.2) { F.nota = null; $('af-a').style.opacity = 0; di(t < F.mudo ? 'Escucha y luego iguálala' : Audio_.intentos > 1 ? microMudo() : 'Te escucho. Canta una nota.'); }
     }
     if (F.nota != null) F.centro += (F.nota - F.centro) * 0.08;
-    document.querySelectorAll('.teclado button').forEach(k => k.classList.toggle('suena', +k.dataset.n === F.nota));
+    document.querySelectorAll('#teclado button').forEach(k => k.classList.toggle('suena', +k.dataset.n === F.nota));
     dibAfinador(t);
     F.raf = requestAnimationFrame(paso);
   };
@@ -136,7 +144,6 @@ async function alternarAfinador() {
 $('af-ir').onclick = alternarAfinador;
 
 // ---------- Mi voz ----------
-const TIPOS = [['Bajo', 40, 60], ['Barítono', 43, 64], ['Tenor', 48, 67], ['Contralto', 53, 72], ['Mezzosoprano', 57, 76], ['Soprano', 60, 79]];
 let buscando = null;
 function verLogros(p) {
   const cuenta = l => l.filter(x => p.pasos?.[x.id]?.superado).length;
@@ -163,26 +170,43 @@ function verVoz() {
   for (const k of ['low', 'high']) $('vo-' + k).textContent = p[k] == null ? '–' : nn(p[k]);
   $('vo-rango').hidden = p.low == null && p.high == null; $('vo-detectar').lastChild.textContent = conRango() ? 'Detectar mi rango otra vez' : 'Detectar mi rango'; verTipos(p);
   $('vo-cambio').hidden = !conRango(); if (conRango()) { $('vo-c').textContent = nn(cambioDe(p)); $('vo-k').textContent = nn(cabezaDe(p)); } $('vo-cabeza').hidden = !conRango();
+  $('vo-voz').value = p.voz || ''; $('vo-meta').value = p.objetivo || ''; verPianoVoz(p);
   document.querySelectorAll('[data-r]').forEach(b => { b.disabled = p.low == null && p.high == null; });
-  $('vo-e').textContent = conRango() ? `Abarcas ${p.high - p.low} semitonos. Los ejercicios se quedan un poco adentro.` : '';
+  $('vo-e').textContent = p.provisional ? 'Es un rango provisional, de notas medias. Mide el tuyo cuando puedas cantar.' : conRango() ? `Abarcas ${p.high - p.low} semitonos. Los ejercicios se quedan un poco adentro.` : '';
 }
 function ponerRango(k, v) {
   const p = yo(), n = { low: p.low, high: p.high, [k]: Math.max(36, Math.min(93, v)) };
   if (n.low != null && n.high != null && n.high - n.low < RANGO_MINIMO) { aviso('vo-aviso', 'Entre las dos notas debe haber por lo menos una quinta (7 semitonos). Prueba otra vez con calma.'); return false; }
-  aviso('vo-aviso', ''); p.low = n.low; p.high = n.high; if (p.medido && p.tipo === p.medido.tipo) Object.assign(p.medido, n); guardar(); return true;
+  aviso('vo-aviso', ''); p.low = n.low; p.high = n.high; delete p.provisional; if (p.medido && p.tipo === p.medido.tipo) Object.assign(p.medido, n); recalcularTipo(p); guardar(); return true;
 }
 document.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => { const [k, d] = b.dataset.r.split(','), p = yo(); if (p[k] == null) return; ponerRango(k, p[k] + +d); verVoz(); }; });
-document.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { yo().cambio = Math.max(52, Math.min(74, cambioDe(yo()) + +b.dataset.c)); guardar(); verVoz(); }; });
+document.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { ponerCambio(cambioDe(yo()) + +b.dataset.c); verVoz(); }; });
 document.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { yo().cabeza = Math.max(cambioDe(yo()) + 4, Math.min(88, cabezaDe(yo()) + +b.dataset.k)); guardar(); verVoz(); }; });
 // ---------- Tipo de voz ----------
-const tipoCercano = (a, b) => TIPOS.reduce((x, y) => Math.abs(y[1] - a) + Math.abs(y[2] - b) < Math.abs(x[1] - a) + Math.abs(x[2] - b) ? y : x)[0];
+// Lo detectado se vuelve a calcular cada vez que cambia un dato. Si la persona eligió otro tipo, se respeta.
+function recalcularTipo(p) {
+  const z = p.medido; if (!z) return;
+  const suyo = !p.tipo || p.tipo === z.tipo, t = tipoDe({ low: z.low, high: z.high, cambio: p.cambio, voz: p.voz });
+  z.tipo = t.tipo; z.cerca = t.cerca; if (suyo) p.tipo = t.tipo;
+}
+function ponerCambio(n) { const p = yo(); p.cambio = Math.max(52, Math.min(74, n)); recalcularTipo(p); guardar(); }
+// Las teclas de su voz: pecho, zona de cambio y cabeza.
+function verPianoVoz(p) {
+  $('vo-pianito').hidden = !conRango(); if (!conRango()) return;
+  const c = cambioDe(p), izq = $('vo-piano').childElementCount ? $('vo-piano').scrollLeft : null;
+  piano('vo-piano', Math.min(p.low, c - 5), Math.max(p.high, cabezaDe(p)), { avisa: 'vo-aviso', zona: n => Math.abs(n - c) < 2 ? 'z-cambio' : n < c ? 'z-pecho' : 'z-cabeza', alTocar: n => {
+    elegirTecla('vo-piano', n); const b = $('vo-usar'); b.hidden = n < 52 || n > 74 || n === cambioDe(yo()); b.textContent = `Mi voz cambia en ${nn(n)}`; b.onclick = () => { ponerCambio(n); verVoz(); };
+  } });
+  $('vo-usar').hidden = true; if (izq == null) centrar('vo-piano', c); else $('vo-piano').scrollLeft = izq;
+}
 // Si elige otro tipo de la lista, el rango medido no se pierde: vuelve al tocar el detectado.
 function verTipos(p) {
-  const act = conRango() ? p.tipo ?? tipoCercano(p.low, p.high) : null;
-  $('vo-tipos').replaceChildren(...TIPOS.map(([n, a, b]) => {
+  const lista = p.voz === 'hombre' || p.voz === 'mujer' ? tiposDe(p) : TIPOS;
+  const act = p.provisional || !conRango() ? null : lista.some(([n]) => n === p.tipo) ? p.tipo : tipoDe(p).tipo;
+  $('vo-tipos').replaceChildren(...lista.map(([n, a, b]) => {
     const m = p.medido?.tipo === n ? p.medido : null, listo = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), l = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     listo.setAttribute('viewBox', '0 0 24 24'); l.setAttribute('d', 'M5 13l5 5 9-12'); listo.append(l);
-    const x = el('button', { onclick: () => { Object.assign(p, { low: m?.low ?? a, high: m?.high ?? b, tipo: n }); guardar(); aviso('vo-aviso', ''); verVoz(); } }, el('span', { textContent: n }), ...(m ? [el('em', { textContent: 'Detectado' })] : []), el('small', { textContent: `${nn(m?.low ?? a)} a ${nn(m?.high ?? b)}` }), listo);
+    const x = el('button', { onclick: () => { Object.assign(p, { low: m?.low ?? a, high: m?.high ?? b, tipo: n }); delete p.provisional; guardar(); aviso('vo-aviso', ''); verVoz(); } }, el('span', { textContent: n }), ...(m ? [el('em', { textContent: 'Detectado' })] : []), el('small', { textContent: `${nn(m?.low ?? a)} a ${nn(m?.high ?? b)}` }), listo);
     x.setAttribute('aria-pressed', n === act); return x;
   }));
 }
@@ -226,25 +250,36 @@ function detectar(low = null) {
 function fijar(q, v) {
   q.hecho = true; $('ra-reloj').className = 'reloj listo';
   if (q.k === 'low') { $('ra-e').textContent = `Listo: ${nn(v)}. Respira.`; setTimeout(() => { if (buscando === q) detectar(v); }, 1300); return; }
-  const p = yo(), tipo = tipoCercano(q.low, v);
-  Object.assign(p, { low: q.low, high: v, tipo, medido: { low: q.low, high: v, tipo } }); guardar(); Audio_.cerrarMicro(); aviso('vo-aviso', '');
-  $('ra-otra').hidden = true; $('ra-t').textContent = `De ${nn(q.low)} a ${nn(v)}`; $('ra-e').textContent = `Te pareces más a: ${tipo}.`;
+  const p = yo(), enGuia = $('d-guia').open; q.listo = true; rangoHecho = true;
+  Object.assign(p, { low: q.low, high: v, tipo: null, medido: { low: q.low, high: v, tipo: null } }); delete p.provisional; recalcularTipo(p); guardar(); Audio_.cerrarMicro(); aviso('vo-aviso', '');
+  $('ra-otra').hidden = true; $('ra-t').textContent = `De ${nn(q.low)} a ${nn(v)}`; $('ra-e').textContent = enGuia ? 'Muy bien. Queda un paso para saber tu tipo de voz.' : `${pareces(p)}.`;
   setTimeout(() => { if (buscando === q) $('d-rango').close(); }, 2200);
 }
-$('vo-detectar').onclick = async () => {
+let rangoHecho = false;
+const pareces = p => `Te pareces más a: ${p.tipo}${p.medido?.cerca && p.tipo === p.medido.tipo ? `, cerca de ${p.medido.cerca}` : ''}`;
+async function medirRango(avisa) {
+  const lugar = () => $('d-guia').open || vista === 'perfil';
   if (buscando) return;
-  if (!await encender('vo-aviso') || vista !== 'perfil' || $('d-rango').open) return;
-  detectar(); $('d-rango').showModal(); $('d-rango').scrollTop = 0;
+  if (!await encender(avisa) || !lugar() || $('d-rango').open) return;
+  rangoHecho = false; detectar(); $('d-rango').showModal(); $('d-rango').scrollTop = 0;
+}
+$('vo-detectar').onclick = () => {
+  if (buscando) return;
+  if (calentoHoy()) return medirRango('vo-aviso');
+  aviso('vo-aviso', 'Primero calienta: en frío tu rango sale más corto. Son tres minutos.', [['Calentar', () => { aviso('vo-aviso', ''); calentarY('Medir mi rango', () => medirRango('vo-aviso')); }], ['Ya calenté', () => { yo().calento = Date.now(); guardar(); medirRango('vo-aviso'); }]]);
 };
+$('vo-voz').onchange = e => { const p = yo(); p.voz = e.target.value; recalcularTipo(p); guardar(); verVoz(); };
+$('vo-meta').onchange = e => { yo().objetivo = e.target.value; saltos = 0; guardar(); verVoz(); };
+$('vo-guia').onclick = () => abrirGuia(true);
 $('ra-otra').onclick = () => { if (buscando && !buscando.hecho) detectar(); };
-$('d-rango').addEventListener('close', () => { buscando = null; Audio_.cerrarMicro(); if (vista === 'perfil') verVoz(); });
+$('d-rango').addEventListener('close', () => { buscando = null; Audio_.cerrarMicro(); if ($('d-guia').open) { if (rangoHecho) { rangoHecho = false; avanzarGuia(); } } else if (vista === 'perfil') verVoz(); });
 $('vo-nuevo').onsubmit = e => {
   e.preventDefault();
   const nombre = $('vo-nombre').value.trim(); if (!nombre) return;
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   buscando = null; Audio_.cerrarMicro();
   datos.perfiles.push({ id, nombre, low: null, high: null, pasos: {}, dias: {} }); datos.activo = id; guardar();
-  $('vo-nombre').value = ''; verVoz();
+  $('vo-nombre').value = ''; $('vo-nombre').blur(); verVoz(); abrirGuia();
   try { navigator.storage?.persist?.(); } catch {}
 };
 $('vo-notas').onchange = e => { datos.notas = e.target.value; guardar(); verVoz(); };
@@ -262,9 +297,12 @@ $('vo-pegar').onclick = () => {
     [...PASOS, ...VOCALIZOS].forEach(({ id }) => { if (q.hechos?.[id] > 0) hechos[id] = +q.hechos[id]; const x = q.pasos?.[id]; if (x) pasos[id] = { hist: (Array.isArray(x.hist) ? x.hist : []).slice(-5).map(v => v ? 1 : 0), superado: !!x.superado }; });
     Object.entries(q.dias || {}).forEach(([k, v]) => { if (/^\d{4}-\d\d-\d\d$/.test(k) && v >= 0) dias[k] = +v; });
     const limpio = { id: q.id, nombre: q.nombre.trim().slice(0, 24), low: q.low, high: q.high, pasos, dias, hechos, ...(Number.isInteger(q.cambio) && q.cambio >= 52 && q.cambio <= 74 ? { cambio: q.cambio } : {}), ...(Number.isInteger(q.cabeza) && q.cabeza >= 56 && q.cabeza <= 88 ? { cabeza: q.cabeza } : {}) };
+    if (['mujer', 'hombre', 'aguda', 'grave'].includes(q.voz)) limpio.voz = q.voz;
+    if (METAS.some(x => x.id === q.objetivo)) limpio.objetivo = q.objetivo;
+    if (q.provisional === true) limpio.provisional = true;
     const esTipo = x => TIPOS.some(([n]) => n === x), z = q.medido;
     if (esTipo(q.tipo)) limpio.tipo = q.tipo;
-    if (z && esTipo(z.tipo) && Number.isInteger(z.low) && Number.isInteger(z.high) && nota(z.low) && nota(z.high) && z.high - z.low >= RANGO_MINIMO) limpio.medido = { low: z.low, high: z.high, tipo: z.tipo };
+    if (z && esTipo(z.tipo) && Number.isInteger(z.low) && Number.isInteger(z.high) && nota(z.low) && nota(z.high) && z.high - z.low >= RANGO_MINIMO) limpio.medido = { low: z.low, high: z.high, tipo: z.tipo, cerca: esTipo(z.cerca) ? z.cerca : null };
     const poner = () => { datos.perfiles = [...datos.perfiles.filter(x => x.id !== q.id), limpio]; datos.activo = q.id; guardar(); $('vo-codigo').value = ''; verVoz(); $('vo-msg').textContent = `Perfil de ${limpio.nombre} listo en este aparato.`; };
     if (datos.perfiles.some(x => x.id === q.id)) { $('vo-msg').replaceChildren(`${limpio.nombre} ya está aquí. `, el('button', { textContent: 'Reemplazar con el código', onclick: poner })); } else poner();
   } catch { $('vo-msg').textContent = 'Ese código no está completo. Cópialo otra vez entero.'; }
@@ -279,7 +317,7 @@ $('vo-borrar').onclick = () => {
 // ---------- Arranque ----------
 const alto = () => { pararAfinador(); buscando = null; $('d-rango').close(); if (S.corre) { parar(); hoja('Se detuvo', 'La práctica se corta si sales de la app o se pierde el micrófono.', [['Empezar otra vez', empezar, true], ['Salir', salir]]); } if (C.f) { suena(false); C.mic = false; mandos(); } Audio_.cerrarMicro(); pintar(); };
 addEventListener('micro-perdido', alto);
-addEventListener('audio-trabado', () => { const e = mensajeMicro({ name: 'AudioTrabado' }); alto(); if (vista === 'afinador') aviso('af-aviso', e); if (vista === 'perfil') aviso('vo-aviso', e); });
+addEventListener('audio-trabado', () => { const e = mensajeMicro({ name: 'AudioTrabado' }); alto(); if ($('d-guia').open) return aviso('gu-aviso', e); if (vista === 'afinador') aviso('af-aviso', e); if (vista === 'perfil') aviso('vo-aviso', e); });
 // Al crear el audio de nuevo, su reloj empieza en cero.
 addEventListener('audio-nuevo', () => { F.cuadros = []; F.tramo = []; F.mudo = 0; if (buscando) buscando.u = []; if (C.motor) { const f = C.f; C.motor.cerrar(); C.motor = null; abrirCancion(f); } });
 addEventListener('hashchange', ir);

@@ -64,5 +64,18 @@ for (const v of M.VOCALIZOS.filter(v => v.acorde)) for (let r = 0; r < 20; r++) 
   if (v.id === 'triada-menor') ok(canta(e, x => x.m + (x.k === 1 ? 1 : 0)).consejo.includes('era menor'));
 }
 for (const [n, low, high] of [['Bajo', 40, 60], ['Barítono', 43, 64], ['Tenor', 48, 67], ['Contralto', 53, 72], ['Mezzo', 57, 76], ['Soprano', 60, 79]]) console.log(n, 'cambio', M.nombreNota(M.cambioDe({ low })), '| no caben:', M.VOCALIZOS.filter(v => !M.crearVocalizo(v.id, { low, high })).map(v => v.id).join(', ') || 'ninguno');
+// Tipo de voz: cuenta todo, no solo la nota grave.
+for (const [t, low, high, c] of M.TIPOS) for (const cambio of [undefined, c]) ok(M.tipoDe({ low, high, cambio, voz: ['Bajo', 'Barítono', 'Tenor'].includes(t) ? 'hombre' : 'mujer' }).tipo === t, 'tipo ' + t);
+const tp = x => M.tipoDe({ low: 43, high: 65, voz: 'hombre', ...x }).tipo;
+ok(tp({}) === 'Barítono' && tp({ high: 69, cambio: 63 }) === 'Tenor' && tp({ high: 60, cambio: 56 }) === 'Bajo', 'misma grave, otro tipo'); ok(['Contralto', 'Mezzosoprano', 'Soprano'].includes(M.tipoDe({ low: 48, high: 72, voz: 'mujer' }).tipo));
+console.log('Fa2 a La5:', JSON.stringify([undefined, 57, 59, 62].map(cambio => M.tipoDe({ low: 41, high: 81, cambio, voz: 'hombre' }))));
+// Los planes caben en toda voz y siempre avanzan hasta el final.
+for (const v of ['hombre', 'mujer']) { const r = M.rangoBase(v); for (const id of M.CALENTAMIENTO) { const e = M.crearVocalizo(id, r); ok(e && e.segunda.every(x => x.m >= r.low && x.m <= r.high), 'calentar ' + v); } }
+for (const meta of M.METAS) ok(!meta.etapas.some(e => e.ids.some(id => M.CALENTAMIENTO.includes(id))), 'repite el calentamiento');
+for (const meta of M.METAS) for (const [t, low, high] of [...M.TIPOS, ['corto', 50, 58], ['base', 46, 62], ['base', 54, 70]]) {
+  const p = { low, high, objetivo: meta.id, pasos: {}, hechos: {} }; let d = 0, falta = [];
+  for (; d < 120 && !M.planDe(p).completo; d++) { const s = M.sesionDe(p); ok(s[0] === 'calentar' && s.length >= 2 && new Set(s).size === s.length, 'sesión ' + meta.id); s.slice(1).forEach(id => { p.hechos[id] = (p.hechos[id] || 0) + 1; p.pasos[id] = M.registrar(p.pasos[id], true); }); }
+  ok(M.planDe(p).completo, 'no termina ' + meta.id + ' ' + t); if (t === 'Tenor') console.log(meta.id, d, 'días como mínimo;', M.planDe(p).etapas.map(e => e.ids.length + '/' + meta.etapas.find(x => x.titulo === e.titulo).ids.length).join(' '));
+}
 let p; [1, 1, 0, 1].forEach(x => p = M.registrar(p, x)); ok(!p.superado); p = M.registrar(p, 1); ok(p.superado);
 console.log(n, 'comprobaciones correctas');

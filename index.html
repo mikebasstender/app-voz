@@ -44,8 +44,10 @@
 <section id="v-parati">
   <h1>Para ti</h1>
   <p class="bajada" id="pt-x"></p>
+  <button id="pt-guia" class="sigue" hidden></button>
   <div id="mazo" class="mazo"></div>
   <p class="centro"><button id="pt-saltar" class="chica"><svg><use href="#i-sig"/></svg>Saltar</button></p>
+  <div id="pt-plan" hidden></div>
 </section>
 
 <section id="v-ejercicios" hidden>
@@ -99,8 +101,12 @@
     <h2>Meta diaria</h2>
     <p class="bajada"><b id="meta-min"></b> de 5 minutos hoy</p>
     <div id="semana" class="semana"></div>
+    <h2>Tu voz y tu objetivo</h2>
+    <div class="dos"><div><label for="vo-voz">¿Hombre o mujer?</label><select id="vo-voz"><option value="" disabled>Sin elegir</option><option value="mujer">Mujer</option><option value="hombre">Hombre</option><option value="aguda">Prefiero no decirlo, voz aguda</option><option value="grave">Prefiero no decirlo, voz grave</option></select></div>
+    <div><label for="vo-meta">Objetivo</label><select id="vo-meta"><option value="" disabled>Sin elegir</option></select></div></div>
+    <p><button id="vo-guia">Hacer otra vez el inicio guiado</button></p>
     <h2>Tu rango cómodo</h2>
-    <p class="bajada">Canta dos notas y la app encuentra tu rango y tu tipo de voz. Hazlo con la voz ya caliente.</p>
+    <p class="bajada">Canta dos notas y la app encuentra tu rango y tu tipo de voz. Antes, calienta tres minutos.</p>
     <button id="vo-detectar" class="fuerte ancho detectar"><svg><use href="#i-voz"/></svg><span></span></button>
     <div id="vo-rango" class="rango">
       <div class="lado"><span>Más grave</span><p id="vo-low" class="nota"></p>
@@ -111,6 +117,10 @@
     <p id="vo-e" class="estado" aria-live="polite"></p>
     <div id="vo-aviso" class="aviso" hidden></div>
     <div id="vo-cambio" class="cambio"><div><b>Zona de cambio</b><p class="bajada">Donde tu voz suele pasar de pecho a cabeza. Es un cálculo: corrígelo con la nota donde sientas el cambio.</p></div><div class="fila"><button data-c="-1" aria-label="Bajar la zona de cambio">−</button><b id="vo-c" class="valor"></b><button data-c="1" aria-label="Subir la zona de cambio">+</button></div></div>
+    <div id="vo-pianito"><p class="bajada">¿No conoces la tuya? Toca las teclas y canta cada nota suave, subiendo, hasta sentir que la voz se aliviana.</p>
+      <div id="vo-piano" class="teclado"></div>
+      <p class="claves"><span class="z-pecho">Pecho</span><span class="z-cambio">Zona de cambio</span><span class="z-cabeza">Cabeza</span></p>
+      <button id="vo-usar" class="fuerte" hidden></button></div>
     <div id="vo-cabeza" class="cambio"><div><b>Aguda en voz de cabeza</b><p class="bajada">Hasta dónde suben los ejercicios livianos. Si no te sale suave, bájala.</p></div><div class="fila"><button data-k="-1" aria-label="Bajar la nota aguda de cabeza">−</button><b id="vo-k" class="valor"></b><button data-k="1" aria-label="Subir la nota aguda de cabeza">+</button></div></div>
     <h2>Tipo de voz</h2>
     <p class="bajada">Si aún no puedes cantar, elige el que más se te parezca. Es una guía: el tipo de voz también depende del timbre, y eso no lo mido.</p>
@@ -135,6 +145,18 @@
   <p class="bajada creditos">Piano: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a>, de Alexander Holm, con licencia <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Muestras recortadas y convertidas a MP3.<br>Voz de las demostraciones: CHiAKi (DiffSinger), una voz virtual de <a href="https://chiaki.ch/en/character/chiaki">chiaki.ch</a>.</p>
 </section>
 </main>
+
+<dialog id="d-guia" aria-labelledby="gu-t">
+  <div class="tapa"><button id="gu-atras" class="chica">Atrás</button><span id="gu-n" class="tipo"></span><button class="icono" data-cerrar aria-label="Seguir después"><svg><use href="#i-x"/></svg></button></div>
+  <div class="cuerpo">
+    <div class="tramo" aria-hidden="true"><i id="gu-b"></i></div>
+    <h1 id="gu-t" tabindex="-1"></h1>
+    <p id="gu-x" class="bajada"></p>
+    <div id="gu-aviso" class="aviso" hidden></div>
+    <div id="gu-c"></div>
+  </div>
+  <div class="pie" id="gu-pie"></div>
+</dialog>
 
 <dialog id="d-ficha" aria-labelledby="fi-t">
   <div class="tapa"><span id="fi-aud" class="pildora">Usa audífonos, mejor de cable</span><button class="icono" data-cerrar aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div>
@@ -254,6 +276,7 @@
 <script src="js/lecciones.js"></script>
 <script src="js/practica.js"></script>
 <script src="js/canciones.js"></script>
+<script src="js/guia.js"></script>
 <script src="js/app.js"></script>
 <script src="js/instalar.js"></script>
 </body>
